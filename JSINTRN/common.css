@@ -1,0 +1,155 @@
+/* =========================================================
+   JS 인턴 서류작성기 - 공통 스타일 (common.css)
+   JSINTRN 폴더에 두고, 각 페이지에서 <link rel="stylesheet" href="common.css"> 로 불러옵니다.
+   색·글꼴·topbar·공통 버튼·좌우 분할 레이아웃은 이 파일 한 곳에서 관리합니다.
+   ========================================================= */
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap");
+
+/* ---------- 색 팔레트 ---------- */
+:root {
+  --bg: #F2F5F3;
+  --surface: #FFFFFF;
+  --surface-2: #E9EFEC;
+  --ink: #16211D;
+  --ink-soft: #4E5F57;
+  --ink-faint: #8C9A93;
+  --accent: #2F6E5B;
+  --accent-strong: #1F4E40;
+  --accent-soft: #E1EDE8;
+  --accent-ink: #FFFFFF;
+  --border: #DBE4E0;
+  --border-strong: #BFCCC6;
+  --warn: #C98A3A;
+  --warn-bg: #FBEFE3;
+  --warn-ink: #8A4B12;
+  --warn-border: #E8B679;
+  --danger-bg: #FBEAE7;
+  --danger-ink: #93291B;
+  --danger-border: #E8A99B;
+  --focus: #2F6E5B;
+  --shadow: 0 1px 2px rgba(22, 33, 29, 0.06), 0 8px 24px rgba(22, 33, 29, 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101613;
+    --surface: #182420;
+    --surface-2: #1F2D27;
+    --ink: #E7EFEA;
+    --ink-soft: #A8B8B0;
+    --ink-faint: #6E7D75;
+    --accent: #6FC4A6;
+    --accent-strong: #8FDABE;
+    --accent-soft: #1C332B;
+    --accent-ink: #0B1F1D;
+    --border: #2B3B34;
+    --border-strong: #3B4E46;
+    --warn: #E0A85C;
+    --warn-bg: #2E2114;
+    --warn-ink: #E8B679;
+    --warn-border: #4A3620;
+    --danger-bg: #2E1815;
+    --danger-ink: #E8A99B;
+    --danger-border: #4A2620;
+    --focus: #6FC4A6;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101613;
+  --surface: #182420;
+  --surface-2: #1F2D27;
+  --ink: #E7EFEA;
+  --ink-soft: #A8B8B0;
+  --ink-faint: #6E7D75;
+  --accent: #6FC4A6;
+  --accent-strong: #8FDABE;
+  --accent-soft: #1C332B;
+  --accent-ink: #0B1F1D;
+  --border: #2B3B34;
+  --border-strong: #3B4E46;
+  --warn: #E0A85C;
+  --warn-bg: #2E2114;
+  --warn-ink: #E8B679;
+  --warn-border: #4A3620;
+  --danger-bg: #2E1815;
+  --danger-ink: #E8A99B;
+  --danger-border: #4A2620;
+  --focus: #6FC4A6;
+  --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.35);
+}
+
+/* ---------- 기본 ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Noto Sans KR", -apple-system, "Malgun Gothic", sans-serif;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: inherit; letter-spacing: -0.01em; text-wrap: balance; margin: 0; }
+
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- 페이지 폭 · 상단 바(topbar) ---------- */
+.page { max-width: 1400px; margin: 0 auto; padding: 0 28px 80px; }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--bg);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 14px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 26px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; gap: 14px; align-items: flex-start; }
+.brand-mark {
+  font-size: 26px;
+  width: 46px; height: 46px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent-soft);
+  border-radius: 12px;
+  flex: none;
+}
+.brand h1 { font-size: 22px; font-weight: 700; color: var(--ink); }
+.tagline { margin: 4px 0 0; color: var(--ink-soft); font-size: 13.5px; }
+
+/* ---------- 공통 버튼 ---------- */
+.ghost-btn {
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 13.5px;
+  padding: 9px 14px;
+  transition: background .15s ease, border-color .15s ease, color .15s ease, transform .05s ease;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink-soft);
+}
+.ghost-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
+
+/* ---------- 좌우 분할 레이아웃 (입력 | 미리보기) ---------- */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.85fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .page { padding: 0 14px 60px; }
+  .workspace { grid-template-columns: 1fr; }
+  .preview-col { position: static !important; }
+}

@@ -1,0 +1,3498 @@
+<title>입원기록지 생성기</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="common.css">
+<style>
+
+  button { font-family: inherit; }
+  input, select, textarea { font-family: inherit; color: var(--ink); }
+
+  .primary-btn, .line-btn, .row-del-btn {
+    cursor: pointer;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 13.5px;
+    padding: 9px 14px;
+    transition: background .15s ease, border-color .15s ease, color .15s ease, transform .05s ease;
+  }
+
+  .primary-btn {
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    color: #FBFDFC;
+  }
+  .primary-btn:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+  .primary-btn:active { transform: translateY(1px); }
+  .line-btn {
+    background: transparent;
+    border: 1px dashed var(--border);
+    color: var(--accent-strong);
+    font-size: 13px;
+    padding: 7px 12px;
+  }
+  .line-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .row-del-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--ink-faint);
+    padding: 6px 8px;
+    font-size: 12.5px;
+  }
+  .row-del-btn:hover { color: var(--danger-ink); background: var(--danger-bg); border-color: var(--danger-border); }
+
+  .input-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .step-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .step-num {
+    flex: none;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .step-titles { flex: 1; min-width: 0; }
+  .step-eyebrow {
+    font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--ink-faint); margin: 0 0 2px;
+  }
+  .step-title { font-size: 15.5px; font-weight: 700; color: var(--ink); font-family: "Noto Sans KR", sans-serif; }
+  .step-status {
+    flex: none;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-faint);
+    white-space: nowrap;
+  }
+  .step-status.done { background: var(--accent-soft); color: var(--accent-strong); }
+  .chevron { flex: none; color: var(--ink-faint); transition: transform .15s ease; font-size: 12px; }
+  .step.open .chevron { transform: rotate(90deg); }
+  .step-body { padding: 0 18px 18px; display: none; }
+  .step.open .step-body { display: block; }
+
+  .field-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin: 14px 0 6px;
+  }
+  .field-label:first-child { margin-top: 0; }
+  .hint { font-size: 12px; color: var(--ink-faint); margin: 4px 0 0; }
+
+  textarea, input[type="text"], input[type="number"], input[type="date"], select {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 13.5px;
+    color: var(--ink);
+  }
+  textarea { resize: vertical; min-height: 96px; line-height: 1.5; }
+  textarea.mono { font-family: "Nanum Gothic Coding", ui-monospace, monospace; font-size: 12.5px; }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+  .confirm-box {
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .confirm-box p { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+  .confirm-actions { display: flex; gap: 8px; }
+  .confirm-actions button { flex: 1; }
+  .confirm-actions .no-btn { background: var(--surface); border: 1px solid var(--border); color: var(--ink-soft); }
+  .confirm-actions .yes-btn { background: var(--accent); border: 1px solid var(--accent); color: #fff; }
+  .confirm-box.answered-yes { border-color: var(--accent); background: var(--accent-soft); }
+
+  .taglist { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .tagline-row {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .tagline-row .grp { flex: none; font-size: 10.5px; font-weight: 700; color: var(--accent-strong); background: var(--accent-soft); border-radius: 5px; padding: 2px 6px; }
+  .tagline-row input { border: none; background: transparent; padding: 2px 0; }
+  .tagline-row.warn { border-color: var(--warn-border); background: var(--warn-bg); }
+  .tagline-row.warn .grp { color: var(--warn-ink); background: transparent; border: 1px solid var(--warn-border); }
+
+  .warn-note {
+    margin-top: 10px; font-size: 12.5px; color: var(--warn-ink);
+    background: var(--warn-bg); border: 1px solid var(--warn-border);
+    border-radius: 8px; padding: 8px 10px;
+  }
+
+  .region-block { border-top: 1px dashed var(--border); padding-top: 12px; margin-top: 14px; }
+  .region-block:first-of-type { border-top: none; margin-top: 8px; padding-top: 0; }
+  .region-title { font-size: 13px; font-weight: 700; color: var(--accent-strong); margin-bottom: 8px; }
+  .pe-sub { font-size: 11px; font-weight: 700; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .04em; margin: 8px 0 4px; }
+  .pe-row {
+    display: grid;
+    grid-template-columns: minmax(0,1.4fr) 90px 16px 110px;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 0;
+  }
+  .pe-row .pe-label { font-size: 12.5px; color: var(--ink-soft); }
+  .pe-row .arrow { text-align: center; color: var(--ink-faint); font-size: 12px; }
+  .pe-row input { padding: 6px 8px; font-size: 12.5px; }
+  .pe-row.locked .pe-fixed { font-size: 12.5px; color: var(--ink-faint); background: transparent; border-color: transparent; padding: 6px 0; }
+  .pe-row.tracked { background: var(--accent-soft); border-radius: 6px; }
+  .pe-row.tracked .pe-label { color: var(--ink); font-weight: 500; }
+
+  .nrs-block { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: var(--surface-2); }
+  .nrs-block h4 { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+  .nrs-line { font-size: 12.5px; color: var(--ink-soft); margin: 3px 0; }
+  .nrs-badge { display:inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); margin-left: 6px; }
+
+  .checkgrid { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .check-item { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: 13px; }
+  .check-item input { width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+
+  .med-row {
+    display: grid;
+    grid-template-columns: 1.4fr 70px 80px 1.1fr 1fr 1fr 28px;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .med-row.dc { grid-template-columns: 1.4fr 70px 80px 1.1fr 90px 28px; }
+  .med-row-labels {
+    display: grid;
+    grid-template-columns: 1.4fr 70px 80px 1.1fr 1fr 1fr 28px;
+    gap: 6px;
+    font-size: 10.5px; color: var(--ink-faint); font-weight: 700; margin-bottom: 4px;
+  }
+  .med-row-labels.dc { grid-template-columns: 1.4fr 70px 80px 1.1fr 90px 28px; }
+  @media (max-width: 700px) {
+    .med-row, .med-row-labels, .med-row.dc, .med-row-labels.dc { grid-template-columns: 1fr; }
+  }
+
+  .datepair { display: flex; gap: 8px; align-items: center; }
+  .datepair input { flex: 1; }
+
+  .preview-col { position: sticky; top: calc(var(--topbar-h, 100px) + 16px); }
+  .preview-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    max-height: calc(100vh - 40px);
+  }
+  .preview-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 18px; border-bottom: 1px solid var(--border);
+    flex: none;
+  }
+  .preview-head h2 { font-size: 14.5px; font-weight: 700; }
+  .preview-meta { font-size: 11.5px; color: var(--ink-faint); margin-top: 2px; }
+  .preview-body { padding: 18px; overflow: auto; }
+  .preview-text {
+    font-family: "Nanum Gothic Coding", ui-monospace, "SFMono-Regular", monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--ink);
+    margin: 0;
+  }
+  .preview-empty { color: var(--ink-faint); font-size: 13px; }
+  .preview-tabs { display: flex; gap: 6px; padding: 12px 18px 0; flex: none; }
+  .preview-tab-btn {
+    cursor: pointer; border-radius: 9px 9px 0 0; font-weight: 700; font-size: 13px;
+    padding: 9px 16px; background: var(--surface-2); border: 1px solid var(--border); border-bottom: none;
+    color: var(--ink-soft);
+  }
+  .preview-tab-btn.active { background: var(--surface); color: var(--accent-strong); border-color: var(--accent); position: relative; top: 1px; }
+  .preview-tab-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .preview-head .btn-row { margin: 0; }
+
+  .footer-note { margin-top: 22px; font-size: 12px; color: var(--ink-faint); text-align: center; }
+
+  /* C/C builder (STEP 1) */
+  .cc-toggle-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .cc-toggle-grid .check-item { padding: 7px 12px; cursor: pointer; }
+  .cc-active-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .cc-card { border: 1px solid var(--accent); border-radius: 10px; background: var(--surface-2); overflow: hidden; }
+  .cc-card-head { display: flex; align-items: center; gap: 8px; padding: 9px 10px; }
+  .cc-order-badge {
+    flex: none; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent);
+    border-radius: 999px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
+  }
+  .cc-card-title { font-size: 13.5px; font-weight: 700; flex: 1; color: var(--ink); }
+  .cc-order-btns { display: flex; flex-direction: column; gap: 1px; flex: none; }
+  .cc-order-btns button {
+    border: none; background: transparent; color: var(--ink-faint); cursor: pointer;
+    font-size: 10px; line-height: 1; padding: 2px 5px;
+  }
+  .cc-order-btns button:hover:not(:disabled) { color: var(--accent-strong); }
+  .cc-order-btns button:disabled { opacity: .25; cursor: default; }
+  .cc-card-body { padding: 2px 12px 12px 12px; }
+  .cc-field-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+  .cc-field-row .cc-flabel { font-size: 11.5px; color: var(--ink-faint); width: 100%; font-weight: 600; }
+  .chip {
+    cursor: pointer; user-select: none; border: 1px solid var(--border); background: var(--surface);
+    color: var(--ink-soft); border-radius: 999px; padding: 5px 11px; font-size: 12.5px;
+  }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cc-nrs-input { width: 74px !important; flex: none; }
+  .nrs-btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .nrs-chip { min-width: 30px; text-align: center; padding: 5px 0; }
+  .cc-row-block {
+    display: flex; align-items: flex-start; gap: 8px;
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    margin-top: 8px; background: var(--surface);
+  }
+  .cc-combo-row { display: flex; flex-wrap: wrap; gap: 16px; flex: 1; }
+  .cc-combo-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cc-flabel-inline { font-size: 11.5px; color: var(--ink-faint); font-weight: 600; flex: none; }
+  .quant-cells { display: flex; gap: 4px; }
+  .quant-cell {
+    width: 30px !important; height: 36px; padding: 0 !important;
+    text-align: center; font-size: 14px; font-variant-numeric: tabular-nums;
+  }
+  .cc-warn { font-size: 11.5px; color: var(--warn-ink); margin: 6px 0 0; }
+  .rad-wrap { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 10px; }
+  .rad-wrap-title { font-size: 12px; font-weight: 700; color: var(--accent-strong); display: flex; align-items: center; justify-content: space-between; }
+  .rad-block { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 8px; position: relative; }
+  .rad-block .row-del-btn { position: absolute; top: 6px; right: 6px; }
+  .cc-custom-card { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--accent); background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+  .cc-custom-card textarea { flex: 1; min-height: 44px; }
+
+  /* STEP 7: 진단검사 */
+  .imaging-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .imaging-card-head { display: flex; align-items: center; gap: 8px; }
+  .gear-btn {
+    flex: none; cursor: pointer; border: 1px solid var(--border); background: var(--surface);
+    color: var(--ink-faint); border-radius: 8px; width: 26px; height: 26px; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .gear-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
+
+  /* 검사 목록 관리 모달 */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(15, 20, 18, 0.5);
+    display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px;
+  }
+  .modal-card {
+    background: var(--surface); border-radius: 14px; box-shadow: var(--shadow);
+    width: 100%; max-width: 460px; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); flex: none; }
+  .modal-head h3 { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+  .modal-body { padding: 12px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .modal-card .btn-row { padding: 12px 16px; border-top: 1px solid var(--border); margin: 0; flex: none; }
+
+  /* STEP 8: P/E */
+  .pe2-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; flex-wrap: wrap; }
+  .pe2-label { font-size: 12.5px; color: var(--ink-soft); min-width: 190px; flex: none; }
+  .pe2-value { font-size: 12.5px; color: var(--ink); display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+  .pe-num { width: 52px !important; padding: 4px 6px !important; font-size: 12.5px !important; text-align: center; }
+  .pe-toggle {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px;
+    border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); cursor: pointer;
+    font-size: 12.5px; font-weight: 700; color: var(--ink-soft); padding: 0 6px; user-select: none;
+  }
+  .pe-toggle:hover { border-color: var(--accent); color: var(--accent-strong); }
+
+  /* STEP 9: 추정진단 검색 */
+  .dx-search-wrap { position: relative; }
+  .dx-search-results {
+    margin-top: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+    max-height: 240px; overflow-y: auto; box-shadow: var(--shadow);
+  }
+  .dx-search-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; font-size: 12.5px; color: var(--ink); cursor: pointer; border-bottom: 1px solid var(--border);
+  }
+  .dx-search-item:last-child { border-bottom: none; }
+  .dx-search-item:hover { background: var(--accent-soft); }
+  .dx-code { font-size: 11.5px; color: var(--ink-faint); white-space: nowrap; flex: none; }
+
+  /* STEP 2: O/S */
+  .os-card { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 10px 12px; margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .os-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .os-cc-chips { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+  .os-ta-check { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; flex: none; cursor: pointer; }
+  .os-ta-check input { width: 15px; height: 15px; accent-color: var(--accent); }
+  .os-card textarea { width: 100%; min-height: 56px; }
+  .os-card-preview { margin: 0; }
+
+  /* STEP 12: S차팅 */
+  .schart-textarea {
+    width: 100%; min-height: 140px; resize: vertical; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 10px; background: var(--surface-2); color: var(--ink); font-size: 13px; font-family: inherit; line-height: 1.5;
+  }
+</style>
+
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">📋</span>
+      <div>
+        <h1>입원기록지 생성기</h1>
+        <p class="tagline">입원일에 C/C를 넣으면, 정해진 규칙대로 입원기록지와 초기경과기록지를 조합해드려요. 모든 처리는 이 브라우저 안에서만 이뤄지고 서버로 전송되지 않아요.</p>
+      </div>
+    </div>
+    <button id="homeBtn" class="ghost-btn" type="button">홈</button>
+  </header>
+
+  <main class="workspace">
+    <section class="input-col" id="inputCol">
+
+      <!-- STEP 1: C/C -->
+      <div class="step open" data-step="cc">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">1</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">C/C</p>
+          </div>
+          <span class="step-status" id="status-cc">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <p class="hint">체크하면 해당 C/C가 활성화돼요. 활성화된 항목은 아래 목록에서 ▲▼로 순서를 바꿀 수 있고, 그 순서가 그대로 출력 순서가 돼요. NRS를 입력하지 않은 항목(또는 방사통)은 규칙대로 출력에서 자동 제외돼요.</p>
+
+          <p class="field-label">활성화된 C/C (순서 = 출력 순서)</p>
+          <div class="cc-active-list" id="ccActiveList"></div>
+
+          <p class="field-label" style="margin-top:18px;">C/C 종류 선택</p>
+          <div class="cc-toggle-grid" id="ccToggleGrid"></div>
+
+          <p class="field-label">직접입력</p>
+          <div class="btn-row">
+            <input type="text" id="ccCustomInput" placeholder="목록에 없는 C/C를 자유 텍스트로 입력" style="flex:1;" />
+            <button class="line-btn" type="button" onclick="addCustomCc()">+ 추가</button>
+          </div>
+
+          <div class="nrs-block">
+            <h4 style="display:flex; align-items:center; justify-content:space-between;">미리보기 (C/C · 임시 포맷)
+              <button class="line-btn" type="button" id="copyBtnCc" style="padding:4px 10px; font-size:11.5px;" onclick="copyPreview('ccPreviewText', 'copyBtnCc')">복사하기</button>
+            </h4>
+            <p class="preview-text" id="ccPreviewText" style="font-size:12.5px;"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: O/S -->
+      <div class="step" data-step="admtime">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">2</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">O/S</p>
+          </div>
+          <span class="step-status" id="status-admtime">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <label class="field-label" for="admTimeInput">입원시간 (##:## 형식)</label>
+          <input type="text" id="admTimeInput" placeholder="예: 14:30" maxlength="5" inputmode="numeric" style="max-width:120px;" oninput="onAdmTimeChanged(this.value)" />
+          <p class="hint" id="admTimeHint"></p>
+
+          <p class="field-label" style="margin-top:18px;">O/S</p>
+          <p class="hint">#번호는 STEP1에서 활성화한 C/C 순서예요. 해당 O/S가 어떤 C/C에 대한 내용인지 체크하고, TA(교통사고)면 체크 후 날짜를 선택해주세요.</p>
+          <div id="osList"></div>
+          <div class="btn-row">
+            <button class="line-btn" type="button" onclick="addOs()">+ O/S 추가</button>
+          </div>
+
+          <div class="nrs-block">
+            <h4 style="display:flex; align-items:center; justify-content:space-between;">미리보기 (O/S)
+              <button class="line-btn" type="button" id="copyBtnOs" style="padding:4px 10px; font-size:11.5px;" onclick="copyPreview('osPreviewText', 'copyBtnOs')">복사하기</button>
+            </h4>
+            <p class="preview-text" id="osPreviewText" style="font-size:12.5px;"></p>
+          </div>
+          <div class="nrs-block" id="osTaDayBlock" style="display:none;">
+            <h4 style="display:flex; align-items:center; justify-content:space-between;">수상일 안내 (TA)
+              <button class="line-btn" type="button" id="copyBtnOsTaDay" style="padding:4px 10px; font-size:11.5px;" onclick="copyPreview('osTaDayText', 'copyBtnOsTaDay')">복사하기</button>
+            </h4>
+            <p class="preview-text" id="osTaDayText" style="font-size:12.5px;"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: P/H -->
+      <div class="step" data-step="ph">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">3</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">P/H</p>
+          </div>
+          <span class="step-status" id="status-ph">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <p class="hint">기본값은 "-"예요. 추가를 누르면 병명과 날짜를 입력할 수 있어요. 날짜는 앞에 '가 자동으로 붙고, "##.##.##-##.##.##" 형식이면 양쪽 모두에 '가 붙어요.</p>
+          <div id="phList"></div>
+          <div class="btn-row">
+            <button class="line-btn" type="button" onclick="addPh()">+ 추가</button>
+          </div>
+          <p class="hint">미리보기: <span id="phPreview">-</span></p>
+        </div>
+      </div>
+
+      <!-- STEP 4: F/H -->
+      <div class="step" data-step="fh">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">4</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">F/H</p>
+          </div>
+          <span class="step-status" id="status-fh">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <p class="hint">기본값은 "-"예요. 추가를 누르면 병명과 관계(父/母/Sib)를 입력할 수 있어요.</p>
+          <div id="fhList"></div>
+          <div class="btn-row">
+            <button class="line-btn" type="button" onclick="addFh()">+ 추가</button>
+          </div>
+          <p class="hint">미리보기: <span id="fhPreview">-</span></p>
+        </div>
+      </div>
+
+      <!-- STEP 5: S/H -->
+      <div class="step" data-step="sh">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">5</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">S/H</p>
+          </div>
+          <span class="step-status" id="status-sh">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <p class="hint">입력란은 비워두면 자동으로 "-"로 표기돼요.</p>
+
+          <p class="field-label">폐경</p>
+          <div class="cc-combo-group" id="menopauseGroup"></div>
+
+          <p class="field-label" style="margin-top:16px;">야간통</p>
+          <div class="cc-combo-group" id="nightPainGroup"></div>
+
+          <p class="field-label" style="margin-top:16px;" for="shMedInput">복용약</p>
+          <input type="text" id="shMedInput" placeholder="비워두면 '-'로 표기" oninput="onShTextChanged('med', this.value)" />
+
+          <p class="field-label" style="margin-top:16px;">흡연</p>
+          <div id="smokeGroup"></div>
+
+          <p class="field-label" style="margin-top:16px;">음주</p>
+          <div id="drinkGroup"></div>
+
+          <p class="field-label" style="margin-top:16px;" for="shAllergyInput">특이체질</p>
+          <input type="text" id="shAllergyInput" placeholder="비워두면 '-'로 표기" oninput="onShTextChanged('allergy', this.value)" />
+        </div>
+      </div>
+
+      <!-- STEP 6: P/I -->
+      <div class="step" data-step="pi">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">6</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">P/I</p>
+          </div>
+          <span class="step-status" id="status-pi">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <p class="hint">기본값은 "-"예요. 추가를 누르면 검사/치료 내역을 한 줄씩 입력할 수 있어요. (F/H와 같은 방식, 관계 체크박스만 없음)</p>
+          <div id="piList"></div>
+          <div class="btn-row">
+            <button class="line-btn" type="button" onclick="addPi()">+ 추가</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 7: ODI / NDI -->
+      <div class="step" data-step="quant" style="display:none;">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">7</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">ODI / NDI</p>
+          </div>
+          <span class="step-status" id="status-quant">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <p class="hint">STEP1에서 요통(LBP)을 체크하면 ODI가, 항강통(Neck pain)을 체크하면 NDI가 나타나요. 순서는 STEP1의 활성화 순서를 따라가요. 각 10자리 숫자를 입력하면 자동으로 계산돼요.</p>
+          <div id="quantList"></div>
+        </div>
+      </div>
+
+      <!-- STEP 8: 진단검사 -->
+      <div class="step" data-step="imaging">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">8</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">진단검사</p>
+          </div>
+          <label style="display:flex; align-items:center; gap:4px; font-size:12px; color:var(--ink-soft); white-space:nowrap;" onclick="event.stopPropagation();">
+            <input type="checkbox" id="imagingSkipCheck" onchange="toggleImagingSkip(this.checked)" /> 진단검사 미진행
+          </label>
+          <span class="step-status" id="status-imaging">대기중</span>
+          <button type="button" class="gear-btn" title="검사 목록 관리" onclick="event.stopPropagation(); openImagingCatalogModal();">⚙</button>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <p class="hint">검사명을 목록에서 골라 추가하세요. 날짜는 오늘 날짜가 기본값이고, 소견을 비워두면 "-판독중■"으로 표기돼요. [완료] 옆 톱니바퀴로 검사 목록 자체를 편집할 수 있어요.</p>
+          <div class="btn-row">
+            <select id="imagingSelect" style="flex:1;"></select>
+            <button class="line-btn" type="button" onclick="addImaging()">+ 추가</button>
+          </div>
+          <div id="imagingList" style="margin-top:12px; display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </div>
+
+      <!-- STEP 8: 검사소견 -->
+      <!-- STEP 9: P/E -->
+      <div class="step" data-step="pe" style="display:none;">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">9</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">P/E</p>
+          </div>
+          <span class="step-status" id="status-pe">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <p class="hint">STEP1에서 활성화한 요통/항강통/관절6종의 순서 그대로 P/E 항목이 나타나요. 숫자는 기본값을 최대치로 0~기본값 사이만 입력할 수 있고, -/+/++/+++ 표시는 클릭하면 순서대로 바뀌어요.</p>
+          <div id="peList"></div>
+        </div>
+      </div>
+
+      <!-- STEP 10: 추정진단 -->
+      <div class="step" data-step="dx9">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">10</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">추정진단</p>
+          </div>
+          <span class="step-status" id="status-dx9">대기중</span>
+          <button type="button" class="gear-btn" title="진단명 목록 관리" onclick="event.stopPropagation(); openDxCatalogModal();">⚙</button>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <p class="hint">한글명이나 코드로 검색해서 목록에서 클릭하면 추가돼요. 추가한 진단의 순서는 ▲▼로 바꿀 수 있어요.</p>
+          <div class="dx-search-wrap">
+            <input type="text" id="dxSearchInput" placeholder="진단명 또는 코드 검색 (예: 요추, S3350)" oninput="onDxSearchInput(this.value)" />
+            <div id="dxSearchResults" class="dx-search-results" style="display:none;"></div>
+          </div>
+          <div id="dxSelectedList" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <!-- STEP 11: 약물 -->
+      <div class="step" data-step="medsimple">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">11</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">약물</p>
+          </div>
+          <label style="display:flex; align-items:center; gap:4px; font-size:12px; color:var(--ink-soft); white-space:nowrap;" onclick="event.stopPropagation();">
+            <input type="checkbox" id="medSkipCheck" onchange="toggleMedSkip(this.checked)" /> 약물 치료 미진행
+          </label>
+          <span class="step-status" id="status-medsimple">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <div id="medSimpleList"></div>
+          <div class="btn-row">
+            <button class="line-btn" type="button" onclick="addMedSimple()">+ 약물 추가</button>
+          </div>
+          <p class="hint">복용방법을 기준으로 묶여서 기록지에 기입돼요. 미리보기: <span id="medSimplePreview">-</span></p>
+        </div>
+      </div>
+
+      <!-- STEP 12: 경혈 -->
+      <div class="step" data-step="acupoint">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">12</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">경혈</p>
+          </div>
+          <span class="step-status" id="status-acupoint">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <p class="hint">부위별로 경혈을 ","로 구분해서 입력해주세요. 4개 부위 중 하나에만 입력할 수 있어요(입력하면 나머지는 잠겨요).</p>
+          <div id="acupointList"></div>
+        </div>
+      </div>
+
+      <!-- STEP 13: S차팅 -->
+      <div class="step" data-step="schart">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">13</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">Admission Note</p>
+            <p class="step-title">S차팅</p>
+          </div>
+          <span class="step-status" id="status-schart">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <textarea id="schartInput" class="schart-textarea" placeholder="자유롭게 서술해주세요." oninput="editSChart(this.value)"></textarea>
+        </div>
+      </div>
+
+    </section>
+
+    <aside class="preview-col">
+      <div class="preview-card">
+        <div class="preview-tabs">
+          <button type="button" class="preview-tab-btn active" data-ptab="adm" onclick="setPreviewTab('adm')">입원기록지</button>
+          <button type="button" class="preview-tab-btn" data-ptab="prog" onclick="setPreviewTab('prog')">초기경과기록지</button>
+        </div>
+        <div class="preview-tab-panel" data-ptab-panel="adm">
+          <div class="preview-head">
+            <div>
+              <h2>입원기록지 미리보기</h2>
+              <p class="preview-meta">Admission Note</p>
+            </div>
+            <div class="btn-row" id="admCopyBtns"></div>
+          </div>
+          <div class="preview-body">
+            <pre class="preview-text" id="previewTextAdm">조합 방식을 확정한 후에 채워질 예정이에요.</pre>
+          </div>
+        </div>
+        <div class="preview-tab-panel" data-ptab-panel="prog" style="display:none;">
+          <div class="preview-head">
+            <div>
+              <h2>초기경과기록지 미리보기</h2>
+              <p class="preview-meta">Initial Progress Note</p>
+            </div>
+            <button class="primary-btn" type="button" id="copyBtnProg" onclick="copyPreview('previewTextProg', 'copyBtnProg')">복사하기</button>
+          </div>
+          <div class="preview-body">
+            <pre class="preview-text" id="previewTextProg">조합 방식을 확정한 후에 채워질 예정이에요.</pre>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <p class="footer-note">이 도구는 입력하신 내용을 서버로 전송하지 않고 브라우저 안에서만 처리해요. 새로고침하면 내용이 사라져요.</p>
+</div>
+
+<div id="imagingCatalogModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) closeImagingCatalogModal();">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>진단검사 목록 관리</h3>
+      <button type="button" class="row-del-btn" onclick="closeImagingCatalogModal()">✕</button>
+    </div>
+    <div class="modal-body" id="imagingCatalogList"></div>
+    <div class="btn-row">
+      <input type="text" id="imagingCatalogNewName" placeholder="새 검사명" style="flex:1;" />
+      <label style="display:flex; align-items:center; gap:4px; font-size:12.5px; color:var(--ink-soft); white-space:nowrap;">
+        <input type="checkbox" id="imagingCatalogNewLat" /> 방향선택
+      </label>
+      <button class="line-btn" type="button" onclick="addImagingCatalogEntry()">+ 추가</button>
+    </div>
+  </div>
+</div>
+
+<div id="dxCatalogModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) closeDxCatalogModal();">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>추정진단 목록 관리</h3>
+      <button type="button" class="row-del-btn" onclick="closeDxCatalogModal()">✕</button>
+    </div>
+    <div class="modal-body" id="dxCatalogList"></div>
+    <div class="btn-row">
+      <input type="text" id="dxCatalogNewName" placeholder="새 진단명" style="flex:1;" />
+      <input type="text" id="dxCatalogNewCode" placeholder="코드" style="max-width:90px;" />
+      <button class="line-btn" type="button" onclick="addDxCatalogEntry()">+ 추가</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ---------------------------------------------------------
+   Templates & constants
+--------------------------------------------------------- */
+
+const PE_TEMPLATE = {
+  "L-SPINE": { hasSub:true, keywords:["lbp","요추","허리","lumbar","low back"], items:[
+    {label:"Flexion", value:"90", sub:"ROM"},
+    {label:"Extension", value:"20", sub:"ROM"},
+    {label:"Lat. bending", value:"30/30", sub:"ROM"},
+    {label:"Rotation", value:"45/45", sub:"ROM"},
+    {label:"SLR", value:"80/80", sub:"SPECIAL"},
+    {label:"Bragard", value:"-/-", sub:"SPECIAL"},
+    {label:"Laseque", value:"-/-", sub:"SPECIAL"},
+    {label:"Peyton", value:"-", sub:"SPECIAL"},
+    {label:"Milgram", value:"15'", sub:"SPECIAL"},
+    {label:"KCCT", value:"-/-", sub:"SPECIAL"},
+    {label:"Patrick", value:"-/-", sub:"SPECIAL"},
+    {label:"Dorsiflexion", value:"++/++", sub:"SPECIAL"},
+    {label:"Plantaflexion", value:"++/++", sub:"SPECIAL"},
+    {label:"Big toe extension", value:"++/++", sub:"SPECIAL"},
+    {label:"DTR: (patellar, achilles)", value:"(++/++, ++/++)", sub:"SPECIAL"},
+    {label:"Sensory이상:", value:"(-)", sub:"SPECIAL"},
+    {label:"NIC:", value:"(-)", sub:"SPECIAL"}
+  ]},
+  "C-SPINE": { hasSub:true, keywords:["neck","경추","목","cervical"], items:[
+    {label:"Flexion", value:"45", sub:"ROM"},
+    {label:"Extension", value:"45", sub:"ROM"},
+    {label:"Lat. bending", value:"45/45", sub:"ROM"},
+    {label:"Rotation", value:"90/90", sub:"ROM"},
+    {label:"Compression", value:"-", sub:"SPECIAL"},
+    {label:"Distraction", value:"-", sub:"SPECIAL"},
+    {label:"Valsalva", value:"-", sub:"SPECIAL"},
+    {label:"Spurling", value:"-/-", sub:"SPECIAL"},
+    {label:"Adson's", value:"-/-", sub:"SPECIAL"},
+    {label:"Swallowing", value:"-", sub:"SPECIAL"},
+    {label:"DTR:(biceps, triceps)", value:"(++/++, ++/++)", sub:"SPECIAL"},
+    {label:"Sensory이상:", value:"(-)", sub:"SPECIAL"}
+  ]},
+  "SHOULDER": { hasSub:true, keywords:["shoulder","어깨","견관절"], items:[
+    {label:"Flexion", value:"170/170", sub:"ROM"},
+    {label:"Extension", value:"45/45", sub:"ROM"},
+    {label:"Abduction", value:"170/170", sub:"ROM"},
+    {label:"Adduction", value:"45/45", sub:"ROM"},
+    {label:"In. Rotation", value:"80/80", sub:"ROM"},
+    {label:"Ex. Rotation", value:"45/45", sub:"ROM"},
+    {label:"Yergason's test", value:"-/-", sub:"SPECIAL"},
+    {label:"Speed test", value:"-/-", sub:"SPECIAL"},
+    {label:"Drop arm test", value:"-/-", sub:"SPECIAL"},
+    {label:"Adson Maneuver test", value:"-/-", sub:"SPECIAL"},
+    {label:"Dawbarn's test", value:"-/-", sub:"SPECIAL"}
+  ]},
+  "ELBOW": { hasSub:false, keywords:["elbow","팔꿈치","주관절"], items:[
+    {label:"Flexion", value:"150/150"},
+    {label:"Extension", value:"0/0"},
+    {label:"Pronation", value:"90/90"},
+    {label:"Supination", value:"90/90"}
+  ]},
+  "WRIST": { hasSub:false, keywords:["wrist","손목"], items:[
+    {label:"Flexion", value:"80/80"},
+    {label:"Extension", value:"70/70"},
+    {label:"Abduction", value:"30/30"},
+    {label:"Addution", value:"20/20"}
+  ]},
+  "HIP": { hasSub:false, keywords:["hip","고관절","엉덩이"], items:[
+    {label:"Flexion", value:"130/130"},
+    {label:"Extension", value:"15/15"},
+    {label:"Abduction", value:"45/45"},
+    {label:"Addution", value:"25/25"},
+    {label:"In. rotation", value:"45/45"},
+    {label:"Ex. rotation", value:"45/45"}
+  ]},
+  "KNEE": { hasSub:true, keywords:["knee","무릎","슬관절"], items:[
+    {label:"Flexion", value:"140/140", sub:"ROM"},
+    {label:"Extension", value:"0/0", sub:"ROM"},
+    {label:"In. rotation", value:"5/5", sub:"ROM"},
+    {label:"Ex. rotation", value:"5/5", sub:"ROM"},
+    {label:"Stress valgus", value:"-/-", sub:"SPECIAL"},
+    {label:"Stress varus", value:"-/-", sub:"SPECIAL"},
+    {label:"Drawer test", value:"-/-", sub:"SPECIAL"},
+    {label:"Apley compression test", value:"-/-", sub:"SPECIAL"},
+    {label:"Mcmurray's test", value:"-/-", sub:"SPECIAL"}
+  ]},
+  "ANKLE": { hasSub:false, keywords:["ankle","발목","족관절"], items:[
+    {label:"Dorsiflexion", value:"20/20"},
+    {label:"Plantarflexion", value:"45/45"},
+    {label:"Inversion", value:"35/35"},
+    {label:"Eversion", value:"20/20"}
+  ]}
+};
+const REGION_ORDER = ["L-SPINE","C-SPINE","SHOULDER","ELBOW","WRIST","HIP","KNEE","ANKLE"];
+
+// STEP8 P/E가 STEP1 C/C의 활성화 순서를 그대로 따라가기 위한 키 매핑
+const CC_TO_PE_REGION = { lbp:"L-SPINE", neck:"C-SPINE", shoulder:"SHOULDER", elbow:"ELBOW", wrist:"WRIST", hip:"HIP", knee:"KNEE", ankle:"ANKLE" };
+
+// STEP 1: C/C builder — fixed candidate types.
+// "primary" = 요통/항강통 (부위+측+NRS, 방사통 자식 가능)
+// "joint"   = 6개 관절형 (통증/비증+측+면+NRS, PE_TEMPLATE의 SHOULDER/ELBOW/WRIST/HIP/KNEE/ANKLE와 대응)
+const CC_TYPES = [
+  { key:"lbp",  label:"요통",   kind:"primary", en:"LBP",       radWord:"leg", regions:["상부","하부","골반"], sides:["양측","우측","좌측"], radRegions:["대퇴부","소퇴부","하지"] },
+  { key:"neck", label:"항강통", kind:"primary", en:"Neck pain", radWord:"arm", regions:["후경부","승모근","견갑골내연"], sides:["우측","좌측","양측"], radRegions:["상완","하완","수지"] },
+  { key:"shoulder", label:"견관절", kind:"joint", en:"shoulder", sides:["우측","좌측","양측"] },
+  { key:"elbow",    label:"주관절", kind:"joint", en:"elbow",    sides:["우측","좌측","양측"] },
+  { key:"wrist",    label:"완관절", kind:"joint", en:"wrist",    sides:["우측","좌측","양측"] },
+  { key:"hip",      label:"고관절", kind:"joint", en:"hip",      sides:["우측","좌측","양측"] },
+  { key:"knee",     label:"슬관절", kind:"joint", en:"knee",     sides:["우측","좌측","양측"] },
+  { key:"ankle",    label:"족관절", kind:"joint", en:"ankle",    sides:["우측","좌측","양측"] }
+];
+const ASPECT_OPTIONS = ["전면","후면","내측","외측"];
+
+// STEP 7: 진단검사 — BOTH#/ LT. #/ RT. 접두어가 있던 7종은 lat:true로 표시하고
+// 접두어는 목록에서 제거함. 선택 시 옆에 BOTH/LT./RT. 체크(칩)가 추가로 생김.
+const IMAGING_EXAMS = [
+  { name:"C-T SPINE AP/LAT", lat:false },
+  { name:"L-SPINE SERIES", lat:false },
+  { name:"PELVIS BOTH OBL.", lat:false },
+  { name:"SHOULDER AP/LAT", lat:true },
+  { name:"ELBOW AP/LAT", lat:true },
+  { name:"WRIST AP/LAT", lat:true },
+  { name:"HAND AP/OBL.", lat:true },
+  { name:"KNEE AP/LAT/SKYLINE VIEW", lat:true },
+  { name:"ANKLE AP/LAT", lat:true },
+  { name:"FOOT AP/LAT/OBL.", lat:true },
+  { name:"L-SPINE FL/EX", lat:false },
+  { name:"LS-SPINE SERIES", lat:false },
+  { name:"LS-SPINE AP/LAT", lat:false },
+  { name:"L-SPINE AP/LAT", lat:false },
+  { name:"BOTH HIP AP/FROG LEG 2P", lat:false },
+  { name:"C-SPINE BOTH OBL.", lat:false },
+  { name:"C-SPINE AP/LAT", lat:false },
+  { name:"C-SPINE FL/EX", lat:false },
+  { name:"RIB SERIES", lat:false },
+  { name:"TM JOINT SERIES", lat:false }
+];
+const PAINTYPE_OPTIONS = ["통증","비증"];
+
+// STEP9: 추정진단 검색 대상 목록(기본값) — "이름(코드)" 형태를 name/code로 분리해둠
+const DIAGNOSIS_CATALOG = [
+  { name:"요추의 염좌 및 긴장", code:"S3350" },
+  { name:"경추의 염좌 및 긴장", code:"S134" },
+  { name:"목의 기타 및 상세불명 부분의 관절 및 인대의 염좌 및 긴장", code:"S136" },
+  { name:"어깨관절의 염좌 및 긴장", code:"S434" },
+  { name:"고관절의 상세불명 부위의 염좌 및 긴장", code:"S7319" },
+  { name:"요추 및 골반의 기타 및 상세불명 부분의 염좌 및 긴장", code:"S337" },
+  { name:"팔꿈치의 상세불명 부분의 염좌 및 긴장", code:"S5349" },
+  { name:"팔꿈치의 기타 부분의 염좌 및 긴장", code:"S5348" },
+  { name:"무릎의 기타 및 상세불명 부분의 염좌 및 긴장", code:"S836" },
+  { name:"흉추의 염좌 및 긴장", code:"S233" },
+  { name:"늑골의 염좌 및 긴장", code:"S2340" },
+  { name:"손목의 상세불명 부분의 염좌 및 긴장", code:"S6359" },
+  { name:"발목의 상세불명 부분의 염좌 및 긴장", code:"S9349" },
+  { name:"교통사고에서 승용차, 픽업트럭 또는 밴과 충돌로 다친 승용차 운전자", code:"V435" },
+  { name:"교통사고에서 승용차, 픽업트럭 또는 밴과 충돌로 다친 승용차 승객", code:"V436" },
+  { name:"교통사고에서 승용차, 픽업트럭 또는 밴과의 충돌로 다친 픽업트럭 또는 밴의 운전자", code:"V535" },
+  { name:"교통사고에서 승용차, 픽업트럭 또는 밴과 충돌로 다친 보행자", code:"V031" }
+];
+
+// STEP10: 약물 복용방법 옵션
+const MED_FREQ_SIMPLE = ["qDPC","qDAC","TIDPC","BIDPC","MPC","SPC","BIDAC","HS"];
+
+// STEP11: 경혈 부위 목록
+const ACUPOINT_REGIONS = ["경항부","요배부","상지부","하지부"];
+
+const TREATMENT_ITEMS = [
+  "A-Tx.", "경피적외선조사요법", "침전기자극술", "Nega", "약침요법",
+  "#추나요법", "#심부훈증경락약찜요법", "#I.C.T", "#경근간섭저주파요법(ICT) [자보용]",
+  "#도수치료", "#체외충격파", "#도인운동요법(MSAT)"
+];
+
+const FREQ_OPTIONS = ["qDAC","BIDAC","qDPC","qIDPC","BIDPC","BIDPC2","BIDPC3","BIDPC4","BIDPC5","OD","SPC","MPC","TIDPC","HS"];
+const FREQ_GROUP = {
+  qDAC:1, qDPC:1, qIDPC:1, SPC:1, MPC:1, HS:1, OD:1,
+  BIDAC:2, BIDPC:2, BIDPC2:2, BIDPC3:2, BIDPC4:2, BIDPC5:2,
+  TIDPC:3
+};
+const UNIT_OPTIONS = ["첩","포","봉","환"];
+const ROMAN = ["i","ii","iii","iv","v","vi","vii","viii","ix","x","xi","xii"];
+
+// Placeholder markers meaning "not filled in" — shown as "-" instead of the raw marker.
+const BLANK_VALUE_MARKERS = ["##"];
+function normalizeQuantValue(v){
+  return BLANK_VALUE_MARKERS.includes((v||"").trim()) ? "" : v;
+}
+
+// Routine progress-note lines that never belong in the discharge summary.
+const NOISE_LINES = ["침치료 이후 시술부위 감염소견 별무"];
+
+/* ---------------------------------------------------------
+   State
+--------------------------------------------------------- */
+const state = {
+  cc: { order: [], blocks: {}, customSeq: 1 }, // STEP1: order=[key|customId,...] in output order; blocks=id->data
+  admTime: "",     // STEP2: "HH:MM"
+  os: [],          // STEP2 O/S: {ccIds:[cc.order의 id들], ta:bool, taDate:"YYYY-MM-DD", text:""}
+  ph: [],          // STEP3 P/H: {text, date} — date는 출력시 앞에 '를 붙임(범위면 양쪽 다); 빈 배열이면 "-"
+  fh: [],          // STEP4: {name, rel:[]} — rel은 "父"/"母"/"Sib" 동시선택 가능; 빈 배열이면 "-"
+  menopause: "",   // STEP4 S/H: "남성" | "유" | "무"
+  sh: {            // STEP4 S/H (폐경 제외 나머지) — 입력란이 비어있으면 출력 시 "-"
+    nightPain: "",   // "유" | "무"
+    med: "",         // 복용약
+    smoke: { status:"", detail:"" }, // status: "무"|"유"
+    drink: { status:"", detail:"" },
+    allergy: ""      // 특이체질
+  },
+  pi: [],          // STEP5 P/I: {text} — 빈 배열이면 "-"
+  odi: {cells:["","","","","","","","","",""], value:null}, // STEP6: 한 칸에 한 자리씩
+  ndi: {cells:["","","","","","","","","",""], value:null},
+  imaging: [],     // STEP7: {name, lat:bool, side:"BOTH"|"LT."|"RT.", date:"YYYY-MM-DD", findings} — findings 비면 "-판독중■"
+  imagingSkip: false, // STEP7: 체크하면 진단검사 목록 대신 "[영상검사 미진행]" 한 줄로 출력
+  imagingCatalog: IMAGING_EXAMS.map(e => ({...e})), // 톱니바퀴 모달에서 편집 가능한 검사명 목록(복사본)
+  pe: { blocks: {} }, // STEP8: region(L-SPINE 등) -> {hasSub, items:[{label, sub, parsed}]}
+  dx: [],          // {text, code, letter}
+  dxConfirmed: false,
+  imp: [],         // {title, date, extra, lines:[...]}
+  impConfirmed: false,
+  dxCatalog: DIAGNOSIS_CATALOG.map(e => ({...e})), // STEP9 톱니바퀴 모달에서 편집 가능한 진단명 목록(복사본)
+  dxSearch: "",    // STEP9: 검색어
+  dxSelected: [],  // STEP9: 선택된 진단 {name, code} — 선택 순서대로
+  medSimple: [],   // STEP10: {name, freq} — freq는 MED_FREQ_SIMPLE 중 하나
+  medSkip: false,  // STEP10: 체크하면 입원기록지 마무리 문단의 "약물 치료는 ~" 줄을 아예 뺌
+  acupoint: { "경항부":"", "요배부":"", "상지부":"", "하지부":"" }, // STEP11: 부위별 경혈, ","로 구분
+  schart: "",      // STEP12: 자유 서술
+  quantOrder: ["ODI","NDI"], // order determined by problem block order
+  problems: [],    // {num, title, lines:[{raw, isNrs, before, after}], label}
+  peRegions: {},   // region -> {items:[{...template item, tracked:bool, before, after}]}
+  admDate: null,   // Date
+  dcDate: null,    // Date
+  treatmentChecked: {},
+  meds: [],
+  dcMeds: []
+};
+
+/* ---------------------------------------------------------
+   Utilities
+--------------------------------------------------------- */
+function pad2(n){ return String(n).padStart(2,"0"); }
+function fmtDateShort(d){
+  if(!d) return "";
+  return "'" + String(d.getFullYear()).slice(-2) + "." + pad2(d.getMonth()+1) + "." + pad2(d.getDate());
+}
+function fmtDateNoQuote(d){
+  if(!d) return "";
+  return String(d.getFullYear()).slice(-2) + "." + pad2(d.getMonth()+1) + "." + pad2(d.getDate());
+}
+function toISO(d){
+  if(!d) return "";
+  return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate());
+}
+function fromISO(s){
+  if(!s) return null;
+  const [y,m,d] = s.split("-").map(Number);
+  return new Date(y, m-1, d);
+}
+function totalDaysBetween(a,b){
+  if(!a || !b) return null;
+  const ms = new Date(b.getFullYear(),b.getMonth(),b.getDate()) - new Date(a.getFullYear(),a.getMonth(),a.getDate());
+  return Math.round(ms/86400000) + 1;
+}
+function normLabel(s){
+  return (s||"").toLowerCase().replace(/[^a-z0-9가-힣]/g,"");
+}
+function escapeHtml(s){
+  return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function markDone(stepKey, isDone){
+  const el = document.getElementById("status-"+stepKey);
+  if(!el) return;
+  el.textContent = isDone ? "완료" : "대기중";
+  el.classList.toggle("done", !!isDone);
+}
+function toggleStep(headEl){
+  headEl.parentElement.classList.toggle("open");
+}
+
+/* ---------------------------------------------------------
+   STEP 1: C/C builder
+--------------------------------------------------------- */
+function ccTypeByKey(key){ return CC_TYPES.find(t => t.key === key); }
+
+function newBlockFor(typeKey){
+  const t = ccTypeByKey(typeKey);
+  if(t.kind === "primary"){
+    // rows: 부위+측 조합을 여러 개 행으로 추가할 수 있음(기본 1행). NRS는 관절형과 달리
+    // 측이 양측이어도 두 번 받지 않고 카드 전체에 하나만 받음.
+    return { kind:"primary", rows:[{regions:[], side:""}], nrs:"", rad:[], aggr:"", relief:"" };
+  }
+  // 관절형은 체크해서 켤 때 "통증"이 기본으로 선택된 상태로 시작함
+  // 측이 "양측"이면 nrs 대신 nrsL/nrsR(좌/우 각각)을 입력받음
+  return { kind:"joint", painType:["통증"], side:"", aspect:[], nrs:"", nrsL:"", nrsR:"", aggr:"", relief:"" };
+}
+function newRadEntry(){
+  return { painType:[], side:"", region:[], aspect:[], nrs:"" };
+}
+
+function toggleChipVal(arr, val){
+  const i = arr.indexOf(val);
+  if(i >= 0) arr.splice(i,1); else arr.push(val);
+}
+
+function chipGroupHtml(options, selected, onClickTpl){
+  const isMulti = Array.isArray(selected);
+  return options.map(o => {
+    const on = isMulti ? selected.includes(o) : selected === o;
+    return '<span class="chip' + (on ? " on" : "") + '" onclick="' + onClickTpl.replace("__VAL__", o) + '">' + o + '</span>';
+  }).join("");
+}
+// NRS(1~10)를 숫자를 직접 입력하는 대신 같은 높이로 나열된 칩을 클릭해서 고르도록 함.
+function nrsButtonsHtml(selected, onClickTpl){
+  const opts = ["1","2","3","4","5","6","7","8","9","10"];
+  return '<span class="nrs-btn-row">' + opts.map(o => {
+    const on = String(selected) === o;
+    return '<span class="chip nrs-chip' + (on ? " on" : "") + '" onclick="' + onClickTpl.replace("__VAL__", o) + '">' + o + '</span>';
+  }).join("") + '</span>';
+}
+
+function toggleCcType(key, checked){
+  if(checked){
+    if(!state.cc.blocks[key]) state.cc.blocks[key] = newBlockFor(key);
+    // 체크박스를 선택한 순서대로 카드가 만들어지도록 뒤에 추가함(직접입력과 동일한 규칙).
+    if(state.cc.order.indexOf(key) === -1) state.cc.order.push(key);
+  } else {
+    delete state.cc.blocks[key];
+    state.cc.order = state.cc.order.filter(id => id !== key);
+  }
+  renderCcToggleGrid();
+  renderCcActiveList();
+  renderCcPreview();
+  renderQuant(); // STEP1의 요통/항강통 체크 여부가 STEP6(ODI/NDI) 노출을 결정함
+  renderPe();    // STEP1의 체크 여부/순서가 STEP8(P/E) 노출·순서를 결정함
+  renderOs();    // STEP2의 O/S 카드에서 #번호로 참조하는 C/C 목록도 갱신
+}
+function moveCcOrder(idx, dir){
+  const arr = state.cc.order;
+  const j = idx + dir;
+  if(j < 0 || j >= arr.length) return;
+  const tmp = arr[idx]; arr[idx] = arr[j]; arr[j] = tmp;
+  renderCcActiveList();
+  renderCcPreview();
+  renderQuant(); // 순서 변경이 STEP6의 ODI/NDI 표시 순서에도 영향
+  renderPe();    // 순서 변경이 STEP8의 P/E 표시 순서에도 영향
+  renderOs();    // 순서 변경이 STEP2의 O/S #번호 표시에도 영향
+}
+function toggleRegionChip(key, rowIdx, region){
+  const b = state.cc.blocks[key]; if(!b || !b.rows[rowIdx]) return;
+  toggleChipVal(b.rows[rowIdx].regions, region);
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function setSide(key, rowIdx, side){
+  const b = state.cc.blocks[key]; if(!b || !b.rows[rowIdx]) return;
+  b.rows[rowIdx].side = side;
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function addPrimaryRow(key){
+  const b = state.cc.blocks[key]; if(!b) return;
+  b.rows.push({regions:[], side:""});
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function removePrimaryRow(key, rowIdx){
+  const b = state.cc.blocks[key]; if(!b || b.rows.length <= 1) return;
+  b.rows.splice(rowIdx, 1);
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function setJointSide(key, side){
+  const b = state.cc.blocks[key]; if(!b) return;
+  b.side = side;
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function setNrs(key, val){
+  const b = state.cc.blocks[key]; if(!b) return;
+  b.nrs = val;
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+// 관절형에서 측이 "양측"일 때만 쓰는 좌/우 개별 NRS
+function setNrsSide(key, side, val){
+  const b = state.cc.blocks[key]; if(!b) return;
+  if(side === "L") b.nrsL = val; else b.nrsR = val;
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function toggleAspectChip(key, val){
+  const b = state.cc.blocks[key]; if(!b) return;
+  toggleChipVal(b.aspect, val);
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function togglePainTypeChip(key, val){
+  const b = state.cc.blocks[key]; if(!b) return;
+  toggleChipVal(b.painType, val);
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function addRad(key){
+  const b = state.cc.blocks[key]; if(!b) return;
+  b.rad.push(newRadEntry());
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function removeRad(key, idx){
+  const b = state.cc.blocks[key]; if(!b) return;
+  b.rad.splice(idx,1);
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function toggleRadChip(key, idx, field, val){
+  const b = state.cc.blocks[key]; if(!b || !b.rad[idx]) return;
+  toggleChipVal(b.rad[idx][field], val);
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function setRadSide(key, idx, val){
+  const b = state.cc.blocks[key]; if(!b || !b.rad[idx]) return;
+  b.rad[idx].side = val;
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function setRadNrs(key, idx, val){
+  const b = state.cc.blocks[key]; if(!b || !b.rad[idx]) return;
+  b.rad[idx].nrs = val;
+  renderCcActiveList(); renderCcPreview(); renderPreview();
+}
+function addCustomCc(){
+  const input = document.getElementById("ccCustomInput");
+  const val = (input.value || "").trim();
+  if(!val) return;
+  const id = "custom-" + (state.cc.customSeq++);
+  state.cc.blocks[id] = { kind:"custom", text: val, desc:"", nrs:"", aggr:"", relief:"" };
+  state.cc.order.push(id);
+  input.value = "";
+  renderCcActiveList(); renderCcPreview(); renderOs();
+}
+function removeCustomCc(id){
+  delete state.cc.blocks[id];
+  state.cc.order = state.cc.order.filter(x => x !== id);
+  renderCcActiveList(); renderCcPreview(); renderOs();
+}
+function editCustomCc(id, val){
+  const b = state.cc.blocks[id]; if(!b) return;
+  b.text = val;
+  renderCcPreview();
+}
+function editCustomCcDesc(id, val){
+  const b = state.cc.blocks[id]; if(!b) return;
+  b.desc = val;
+  renderPreview();
+}
+
+function renderCcToggleGrid(){
+  const wrap = document.getElementById("ccToggleGrid");
+  wrap.innerHTML = CC_TYPES.map(t => {
+    const active = !!state.cc.blocks[t.key];
+    return '<label class="check-item"><input type="checkbox" ' + (active ? "checked" : "") +
+      ' onchange="toggleCcType(\'' + t.key + '\', this.checked)" />' + t.label + '</label>';
+  }).join("");
+}
+
+function radWrapHtml(t, b){
+  const blocksHtml = b.rad.map((r, idx) => {
+    const nrsEmpty = !r.nrs;
+    return '<div class="rad-block">' +
+      '<button type="button" class="row-del-btn" onclick="removeRad(\'' + t.key + '\', ' + idx + ')">✕</button>' +
+      '<div class="cc-field-row" style="margin-top:0;"><span class="cc-flabel">통증/비증</span>' +
+        chipGroupHtml(PAINTYPE_OPTIONS, r.painType, "toggleRadChip('" + t.key + "'," + idx + ",'painType','__VAL__')") + '</div>' +
+      '<div class="cc-field-row"><span class="cc-flabel">측</span>' +
+        chipGroupHtml(["좌측","우측","양측"], r.side, "setRadSide('" + t.key + "'," + idx + ",'__VAL__')") + '</div>' +
+      '<div class="cc-field-row"><span class="cc-flabel">부위</span>' +
+        chipGroupHtml(t.radRegions, r.region, "toggleRadChip('" + t.key + "'," + idx + ",'region','__VAL__')") + '</div>' +
+      '<div class="cc-field-row"><span class="cc-flabel">면</span>' +
+        chipGroupHtml(ASPECT_OPTIONS, r.aspect, "toggleRadChip('" + t.key + "'," + idx + ",'aspect','__VAL__')") + '</div>' +
+      '<div class="cc-field-row"><span class="cc-flabel">NRS</span>' +
+        nrsButtonsHtml(r.nrs, "setRadNrs('" + t.key + "'," + idx + ",'__VAL__')") + '</div>' +
+      (nrsEmpty ? '<p class="cc-warn">NRS 미입력 - 이 방사통 항목은 출력에서 제외돼요</p>' : "") +
+      '</div>';
+  }).join("");
+  return '<div class="rad-wrap"><div class="rad-wrap-title">방사통' +
+    '<button type="button" class="line-btn" style="padding:4px 10px; font-size:11.5px;" onclick="addRad(\'' + t.key + '\')">+ 방사통 추가</button></div>' +
+    blocksHtml + '</div>';
+}
+
+// 악화요인/완화요인 → 문장으로 변환. 입력값은 "/"로 단어를 구분해서 그대로 씀(콤마/띄어쓰기 구분 아님).
+function factorLineText(b){
+  const aggr = (b.aggr || "").trim();
+  const relief = (b.relief || "").trim();
+  if(aggr) return aggr + "시 상기증상 심화양상";
+  if(relief) return relief + "시 상기증상 완화양상";
+  return "안정시 상기증상 유지양상";
+}
+function ccFactorFieldsHtml(id, b){
+  return '<div class="cc-field-row"><span class="cc-flabel">악화요인</span>' +
+      '<input type="text" value="' + escapeHtml(b.aggr||"") + '" placeholder="\'/\'로 단어 구분 (예: 좌위/보행)" style="flex:1;" oninput="setCcAggr(\'' + id + '\', this.value, this)" /></div>' +
+    '<div class="cc-field-row"><span class="cc-flabel">완화요인</span>' +
+      '<input type="text" value="' + escapeHtml(b.relief||"") + '" placeholder="\'/\'로 단어 구분 (예: 안정/온찜질)" style="flex:1;" oninput="setCcRelief(\'' + id + '\', this.value, this)" /></div>' +
+    '<p class="hint cc-factor-hint">미리보기: ' + escapeHtml(factorLineText(b)) + '</p>';
+}
+function patchCcFactorHint(id, el){
+  const b = state.cc.blocks[id]; if(!b) return;
+  const card = el ? el.closest(".cc-card") : null;
+  const hintEl = card ? card.querySelector(".cc-factor-hint") : null;
+  if(hintEl) hintEl.textContent = "미리보기: " + factorLineText(b);
+}
+function setCcAggr(id, val, el){
+  const b = state.cc.blocks[id]; if(!b) return;
+  b.aggr = val;
+  patchCcFactorHint(id, el);
+  renderPreview();
+}
+function setCcRelief(id, val, el){
+  const b = state.cc.blocks[id]; if(!b) return;
+  b.relief = val;
+  patchCcFactorHint(id, el);
+  renderPreview();
+}
+function ccCardHtml(t, idx){
+  const key = t.key;
+  const b = state.cc.blocks[key];
+  const total = state.cc.order.length;
+  const upDis = idx <= 0 ? "disabled" : "";
+  const downDis = idx >= total - 1 ? "disabled" : "";
+  const nrsEmpty = !b.nrs;
+  let body;
+  if(b.kind === "primary"){
+    const rowsHtml = b.rows.map((row, rIdx) => {
+      const canRemove = b.rows.length > 1;
+      return '<div class="cc-row-block">' +
+        '<div class="cc-combo-row">' +
+          '<div class="cc-combo-group"><span class="cc-flabel-inline">부위</span>' +
+            chipGroupHtml(t.regions, row.regions, "toggleRegionChip('" + key + "'," + rIdx + ",'__VAL__')") + '</div>' +
+          '<div class="cc-combo-group"><span class="cc-flabel-inline">측</span>' +
+            chipGroupHtml(t.sides, row.side, "setSide('" + key + "'," + rIdx + ",'__VAL__')") + '</div>' +
+        '</div>' +
+        (canRemove ? '<button type="button" class="row-del-btn" onclick="removePrimaryRow(\'' + key + '\', ' + rIdx + ')">✕</button>' : '') +
+        '</div>';
+    }).join("");
+    body =
+      rowsHtml +
+      '<div class="btn-row" style="margin-top:8px;"><button class="line-btn" type="button" onclick="addPrimaryRow(\'' + key + '\')">+ 행 추가</button></div>' +
+      '<div class="cc-field-row"><span class="cc-flabel">NRS</span>' + nrsButtonsHtml(b.nrs, "setNrs('" + key + "','__VAL__')") + '</div>' +
+      (nrsEmpty ? '<p class="cc-warn">NRS 미입력 - 규칙에 따라 출력에서 제외돼요</p>' : "") +
+      radWrapHtml(t, b) +
+      ccFactorFieldsHtml(key, b);
+  } else {
+    // 측이 "양측"이면 NRS를 좌/우 따로 입력받음 (O) 섹션에서 "(NRS 우: #, 좌: #)"로 표기하기 위함)
+    const bilateral = b.side === "양측";
+    const jointNrsEmpty = bilateral ? (!b.nrsL || !b.nrsR) : !b.nrs;
+    const jointNrsHtml = bilateral ?
+      '<div class="cc-field-row"><span class="cc-flabel">NRS (우측)</span>' + nrsButtonsHtml(b.nrsR||"", "setNrsSide('" + key + "','R','__VAL__')") + '</div>' +
+      '<div class="cc-field-row"><span class="cc-flabel">NRS (좌측)</span>' + nrsButtonsHtml(b.nrsL||"", "setNrsSide('" + key + "','L','__VAL__')") + '</div>' :
+      '<div class="cc-field-row"><span class="cc-flabel">NRS</span>' + nrsButtonsHtml(b.nrs, "setNrs('" + key + "','__VAL__')") + '</div>';
+    body =
+      '<div class="cc-field-row"><span class="cc-flabel">통증/비증</span>' + chipGroupHtml(PAINTYPE_OPTIONS, b.painType, "togglePainTypeChip('" + key + "','__VAL__')") + '</div>' +
+      '<div class="cc-field-row"><span class="cc-flabel">측</span>' + chipGroupHtml(t.sides, b.side, "setJointSide('" + key + "','__VAL__')") + '</div>' +
+      '<div class="cc-field-row"><span class="cc-flabel">면</span>' + chipGroupHtml(ASPECT_OPTIONS, b.aspect, "toggleAspectChip('" + key + "','__VAL__')") + '</div>' +
+      jointNrsHtml +
+      (jointNrsEmpty ? '<p class="cc-warn">NRS 미입력 - 규칙에 따라 출력에서 제외돼요</p>' : "") +
+      ccFactorFieldsHtml(key, b);
+  }
+  return '<div class="cc-card">' +
+    '<div class="cc-card-head">' +
+      '<span class="cc-order-badge">' + (idx+1) + '</span>' +
+      '<span class="cc-card-title">' + t.label + '</span>' +
+      '<button type="button" class="row-del-btn" onclick="toggleCcType(\'' + key + '\', false)">✕</button>' +
+      '<span class="cc-order-btns"><button type="button" ' + upDis + ' onclick="moveCcOrder(' + idx + ', -1)">▲</button><button type="button" ' + downDis + ' onclick="moveCcOrder(' + idx + ', 1)">▼</button></span>' +
+    '</div>' +
+    '<div class="cc-card-body">' + body + '</div>' +
+  '</div>';
+}
+function ccCustomCardHtml(id, idx){
+  const b = state.cc.blocks[id];
+  const total = state.cc.order.length;
+  const upDis = idx <= 0 ? "disabled" : "";
+  const downDis = idx >= total - 1 ? "disabled" : "";
+  const nrsEmpty = !b.nrs;
+  const body =
+    '<div class="cc-field-row"><span class="cc-flabel">영문 제목</span><input type="text" value="' + escapeHtml(b.text) + '" oninput="editCustomCc(\'' + id + '\', this.value)" placeholder="자유 텍스트 C/C (예: Sternum pain)" style="flex:1;" /></div>' +
+    '<div class="cc-field-row"><span class="cc-flabel">증상설명</span><input type="text" value="' + escapeHtml(b.desc||"") + '" oninput="editCustomCcDesc(\'' + id + '\', this.value)" placeholder="한글로 증상 설명 (미입력시 영문 제목 사용)" style="flex:1;" /></div>' +
+    '<div class="cc-field-row"><span class="cc-flabel">NRS</span>' + nrsButtonsHtml(b.nrs, "setNrs('" + id + "','__VAL__')") + '</div>' +
+    (nrsEmpty ? '<p class="cc-warn">NRS 미입력 - 규칙에 따라 출력에서 제외돼요</p>' : "") +
+    ccFactorFieldsHtml(id, b);
+  return '<div class="cc-card">' +
+    '<div class="cc-card-head">' +
+      '<span class="cc-order-badge">' + (idx+1) + '</span>' +
+      '<span class="cc-card-title">직접입력</span>' +
+      '<button type="button" class="row-del-btn" onclick="removeCustomCc(\'' + id + '\')">✕</button>' +
+      '<span class="cc-order-btns"><button type="button" ' + upDis + ' onclick="moveCcOrder(' + idx + ', -1)">▲</button><button type="button" ' + downDis + ' onclick="moveCcOrder(' + idx + ', 1)">▼</button></span>' +
+    '</div>' +
+    '<div class="cc-card-body">' + body + '</div>' +
+  '</div>';
+}
+function renderCcActiveList(){
+  const wrap = document.getElementById("ccActiveList");
+  if(state.cc.order.length === 0){
+    wrap.innerHTML = '<p class="hint">체크하거나 직접입력으로 추가하면 여기에 나타나요.</p>';
+  } else {
+    wrap.innerHTML = state.cc.order.map((id, idx) => {
+      if(id.indexOf("custom-") === 0) return ccCustomCardHtml(id, idx);
+      return ccCardHtml(ccTypeByKey(id), idx);
+    }).join("");
+  }
+  markDone("cc", state.cc.order.length > 0);
+}
+
+// Admission Note C/C line format. NRS is captured in state (and still gates
+// inclusion per "NRS없으면 빼") but is intentionally NOT printed yet — 표시는
+// 나중에 한글 표기와 함께 한 번에 넣기로 함.
+function sideWordEn(side){
+  if(side === "양측") return "Both";
+  if(side === "좌측") return "Lt.";
+  if(side === "우측") return "Rt.";
+  return "";
+}
+function painWordEn(painTypeArr){
+  const hasPain = painTypeArr.includes("통증");
+  const hasNumb = painTypeArr.includes("비증");
+  if(hasPain && hasNumb) return "pain & Numb.";
+  if(hasNumb) return "Numb.";
+  return "pain";
+}
+function radSuffixText(t, r){
+  if(!r.nrs) return null;
+  const side = sideWordEn(r.side);
+  const pain = painWordEn(r.painType);
+  return "-" + (side ? side + " " : "") + t.radWord + " " + pain;
+}
+function primaryLineText(t, b, num){
+  if(!b.nrs) return null;
+  let line = t.en;
+  const radParts = b.rad.map(r => radSuffixText(t, r)).filter(Boolean);
+  if(radParts.length) line += radParts.join("");
+  return "#" + num + ". " + line;
+}
+function jointLineText(t, b, num){
+  const bilateral = b.side === "양측";
+  const hasNrs = bilateral ? (b.nrsL && b.nrsR) : b.nrs;
+  if(!hasNrs) return null;
+  const side = sideWordEn(b.side);
+  const pain = painWordEn(b.painType);
+  const line = (side ? side + " " : "") + t.en + " " + pain;
+  return "#" + num + ". " + line;
+}
+function buildCcLines(){
+  let num = 0;
+  const lines = [];
+  state.cc.order.forEach(id => {
+    if(id.indexOf("custom-") === 0){
+      const b = state.cc.blocks[id];
+      if(b && b.text.trim()){ num++; lines.push("#" + num + ". " + b.text.trim()); }
+      return;
+    }
+    const t = ccTypeByKey(id);
+    const b = state.cc.blocks[id];
+    if(!t || !b) return;
+    const line = b.kind === "primary" ? primaryLineText(t, b, num+1) : jointLineText(t, b, num+1);
+    if(line){ num++; lines.push(line); }
+  });
+  return lines;
+}
+function renderCcPreview(){
+  const lines = buildCcLines();
+  document.getElementById("ccPreviewText").textContent = lines.length ? lines.join("\n") : "(활성화된 C/C가 없어요)";
+}
+
+/* ---------------------------------------------------------
+   STEP 2: 입원시간
+--------------------------------------------------------- */
+function onAdmTimeChanged(raw){
+  // 숫자만 남기고 2자리 입력되면 자동으로 ":" 삽입 (## + ## 형식)
+  const digits = raw.replace(/[^0-9]/g, "").slice(0,4);
+  const formatted = digits.length > 2 ? digits.slice(0,2) + ":" + digits.slice(2) : digits;
+  const input = document.getElementById("admTimeInput");
+  if(input.value !== formatted) input.value = formatted;
+  state.admTime = formatted;
+  const valid = /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(formatted);
+  document.getElementById("admTimeHint").textContent = (formatted && !valid) ? "형식을 확인해주세요 (00:00~23:59)" : "";
+  markDone("admtime", valid);
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 2 부속: O/S — C/C 목록을 #번호 체크박스로 참조해서 발병경위를 서술.
+   TA(교통사고) 체크시 날짜를 받아 "#..#.'YY.MM.DD일 TA 후 發 ( 내용 )" 형식으로 조합함
+   (내용에서 괄호 "(","）"는 지우고 받음).
+--------------------------------------------------------- */
+function osCcChipsHtml(cardIdx, card){
+  if(!state.cc.order.length) return '<span class="hint" style="margin:0;">먼저 STEP1에서 C/C를 추가해주세요.</span>';
+  return state.cc.order.map((id, i) => {
+    const on = card.ccIds.includes(id);
+    return '<span class="chip' + (on ? " on" : "") + '" onclick="toggleOsCc(' + cardIdx + ", '" + id + "')\">#" + (i+1) + '</span>';
+  }).join("");
+}
+function osLineText(card){
+  const prefix = card.ccIds
+    .map(id => state.cc.order.indexOf(id))
+    .filter(idx => idx >= 0)
+    .sort((a,b) => a-b)
+    .map(idx => "#" + (idx+1) + ".")
+    .join("");
+  const text = (card.text || "").trim();
+  if(card.ta){
+    const stripped = text.replace(/[()]/g, "");
+    const dateStr = card.taDate ? fmtDateShort(fromISO(card.taDate)) : "'??.??.??";
+    return prefix + dateStr + "일 TA 후 發 (" + stripped + ")";
+  }
+  return prefix + text;
+}
+function addOs(){
+  state.os.push({ ccIds:[], ta:false, taDate: todayIso(), text:"" });
+  renderOs();
+  renderPreview();
+}
+function removeOs(i){
+  state.os.splice(i,1);
+  renderOs();
+  renderPreview();
+}
+function toggleOsCc(i, id){
+  const card = state.os[i]; if(!card) return;
+  toggleChipVal(card.ccIds, id);
+  renderOs();
+  renderPreview();
+}
+function toggleOsTa(i, checked){
+  const card = state.os[i]; if(!card) return;
+  card.ta = checked;
+  if(checked && !card.taDate) card.taDate = todayIso();
+  renderOs();
+  renderPreview();
+}
+function editOsTaDate(i, val){
+  const card = state.os[i]; if(!card) return;
+  card.taDate = val;
+  renderOsCardHint(i);
+  renderOsPreview();
+  renderPreview();
+}
+function editOsText(i, val){
+  const card = state.os[i]; if(!card) return;
+  card.text = val;
+  renderOsCardHint(i);
+  renderOsPreview();
+  renderPreview();
+}
+function renderOsCardHint(i){
+  const wrap = document.getElementById("osList");
+  if(!wrap) return;
+  const cardEl = wrap.children[i];
+  const hintEl = cardEl ? cardEl.querySelector(".os-card-preview") : null;
+  if(hintEl) hintEl.textContent = "미리보기: " + osLineText(state.os[i]);
+}
+function osCardHtml(card, i){
+  const taDateHtml = card.ta ?
+    '<div class="cc-field-row"><span class="cc-flabel">TA 날짜</span><input type="date" value="' + (card.taDate||"") + '" oninput="editOsTaDate(' + i + ', this.value)" style="max-width:150px;" /></div>' : "";
+  return '<div class="os-card">' +
+    '<div class="os-card-head">' +
+      '<div class="os-cc-chips">' + osCcChipsHtml(i, card) + '</div>' +
+      '<label class="os-ta-check"><input type="checkbox" ' + (card.ta?"checked":"") + ' onchange="toggleOsTa(' + i + ', this.checked)" /> TA</label>' +
+      '<button type="button" class="row-del-btn" onclick="removeOs(' + i + ')">✕</button>' +
+    '</div>' +
+    taDateHtml +
+    '<textarea oninput="editOsText(' + i + ', this.value)" placeholder="O/S 내용 입력">' + escapeHtml(card.text) + '</textarea>' +
+    '<p class="hint os-card-preview">미리보기: ' + escapeHtml(osLineText(card)) + '</p>' +
+  '</div>';
+}
+function renderOs(){
+  const wrap = document.getElementById("osList");
+  if(!wrap) return;
+  wrap.innerHTML = state.os.length ? state.os.map(osCardHtml).join("") : '<p class="hint">추가된 O/S가 없어요.</p>';
+  renderOsPreview();
+}
+const WEEKDAY_KR = ["일","월","화","수","목","금","토"];
+function fmtMD(d){ return pad2(d.getMonth()+1) + "." + pad2(d.getDate()); }
+// TA면 그 날을 1일차로 잡고 8일차/12일차 날짜를 "#MM.DD(요일) 수상일 N일차"로 계산
+function taInjuryDayLines(taDateIso){
+  const base = fromISO(taDateIso);
+  if(!base) return [];
+  const mk = (offsetDays, label) => {
+    const d = new Date(base);
+    d.setDate(d.getDate() + offsetDays);
+    return "#" + fmtMD(d) + "(" + WEEKDAY_KR[d.getDay()] + ") 수상일 " + label;
+  };
+  return [mk(7, "8일차"), mk(11, "12일차")]; // 당일=1일차 → +7=8일차, +11=12일차
+}
+// includeTaDays=false면 수상일 8일차/12일차 줄을 뺌(입원기록지 본문용 — 그 줄은 STEP2 화면의
+// 참고용 미리보기에만 보여주고 실제 문서에는 넣지 않기로 함)
+function buildOsSection(includeTaDays){
+  const lines = state.os.map(osLineText).filter(Boolean);
+  if(includeTaDays !== false){
+    const taDates = [...new Set(state.os.filter(c => c.ta && c.taDate).map(c => c.taDate))];
+    taDates.forEach(d => { lines.push(...taInjuryDayLines(d)); });
+  }
+  return lines.length ? lines.join("\n") : "-";
+}
+// TA로 체크된 O/S들의 "수상일 8일차/12일차" 안내 줄만 따로 모음 — 본문 미리보기와는 별도로 복사할 수 있도록.
+function buildTaDayLines(){
+  const taDates = [...new Set(state.os.filter(c => c.ta && c.taDate).map(c => c.taDate))];
+  let lines = [];
+  taDates.forEach(d => { lines.push(...taInjuryDayLines(d)); });
+  return lines.join("\n");
+}
+function renderOsPreview(){
+  const el = document.getElementById("osPreviewText");
+  if(el) el.textContent = buildOsSection(false);
+  const taText = buildTaDayLines();
+  const taBlock = document.getElementById("osTaDayBlock");
+  const taEl = document.getElementById("osTaDayText");
+  if(taEl) taEl.textContent = taText || "-";
+  if(taBlock) taBlock.style.display = taText ? "" : "none";
+}
+
+/* ---------------------------------------------------------
+   STEP 3: P/H — F/H와 입력 방식은 비슷하나 관계 대신 날짜를 받음.
+   날짜는 출력시 앞에 '를 붙이고, "##.##.##-##.##.##" 형식이면 양쪽 모두에 '를 붙임.
+--------------------------------------------------------- */
+function formatPhDateToken(raw){
+  const s = (raw || "").trim();
+  if(!s) return "";
+  const m = s.match(/^([0-9][0-9.]*[0-9])-([0-9][0-9.]*[0-9])$/);
+  if(m) return "'" + m[1] + "-'" + m[2];
+  return "'" + s;
+}
+function phEntryText(p){
+  const text = (p.text || "").trim();
+  if(!text) return "";
+  const dateTok = formatPhDateToken(p.date);
+  return text + (dateTok ? "(" + dateTok + ")" : "");
+}
+function buildPhLine(){
+  const parts = state.ph.map(phEntryText).filter(Boolean);
+  return parts.length ? parts.join(", ") : "-";
+}
+function phRowHtml(p, i){
+  return '<div class="cc-row-block">' +
+    '<input type="text" value="' + escapeHtml(p.text) + '" placeholder="병명 입력" style="flex:1;" oninput="editPhText(' + i + ', this.value)" />' +
+    '<input type="text" value="' + escapeHtml(p.date) + '" placeholder="날짜 (예: 24.01.20 또는 24.01.01-24.02.20)" style="max-width:220px;" oninput="editPhDate(' + i + ', this.value)" />' +
+    '<button type="button" class="row-del-btn" onclick="removePh(' + i + ')">✕</button>' +
+  '</div>';
+}
+function renderPhPreview(){
+  const el = document.getElementById("phPreview");
+  if(el) el.textContent = buildPhLine();
+}
+function renderPh(){
+  const wrap = document.getElementById("phList");
+  wrap.innerHTML = state.ph.length ? state.ph.map(phRowHtml).join("") : '<p class="hint">- (해당 없음)</p>';
+  renderPhPreview();
+  markDone("ph", true); // "-"도 유효한 값이라 항상 완료 처리
+}
+function addPh(){
+  state.ph.push({ text:"", date:"" });
+  renderPh(); renderPreview();
+}
+function removePh(i){
+  state.ph.splice(i,1);
+  renderPh(); renderPreview();
+}
+function editPhText(i, val){
+  state.ph[i].text = val;
+  renderPhPreview();
+  renderPreview();
+}
+function editPhDate(i, val){
+  state.ph[i].date = val;
+  renderPhPreview();
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 4: F/H
+--------------------------------------------------------- */
+function fhRowHtml(f, i){
+  // 父/母/Sib는 동시 선택 가능한 다중선택
+  const relChips = chipGroupHtml(["父","母","Sib"], f.rel, "toggleFhRel(" + i + ",'__VAL__')");
+  return '<div class="cc-row-block">' +
+    '<input type="text" value="' + escapeHtml(f.name) + '" placeholder="병명 입력" style="flex:1;" oninput="editFhName(' + i + ', this.value)" />' +
+    '<div class="cc-combo-group">' + relChips + '</div>' +
+    '<button type="button" class="row-del-btn" onclick="removeFh(' + i + ')">✕</button>' +
+  '</div>';
+}
+// F/H 최종 줄 포맷: "-" 없이 "{병명}({父/母/Sib})"를 쉼표로 나열
+function buildFhLine(){
+  const parts = state.fh
+    .filter(f => f.name.trim())
+    .map(f => f.name.trim() + (f.rel.length ? "(" + f.rel.join(",") + ")" : ""));
+  return parts.length ? parts.join(", ") : "-";
+}
+function renderFhPreview(){
+  const el = document.getElementById("fhPreview");
+  if(el) el.textContent = buildFhLine();
+}
+function renderFh(){
+  const wrap = document.getElementById("fhList");
+  wrap.innerHTML = state.fh.length ? state.fh.map(fhRowHtml).join("") : '<p class="hint">- (해당 없음)</p>';
+  renderFhPreview();
+  markDone("fh", true); // "-"도 유효한 값이라 항상 완료 처리
+}
+function addFh(){
+  state.fh.push({ name:"", rel:[] });
+  renderFh(); renderPreview();
+}
+function removeFh(i){
+  state.fh.splice(i,1);
+  renderFh(); renderPreview();
+}
+function editFhName(i, val){
+  state.fh[i].name = val;
+  renderFhPreview();
+  renderPreview(); // 포커스 유지를 위해 목록 전체 재렌더는 하지 않음
+}
+function toggleFhRel(i, rel){
+  toggleChipVal(state.fh[i].rel, rel);
+  renderFh(); renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 4: S/H
+--------------------------------------------------------- */
+function shComplete(){
+  return !!state.menopause && !!state.sh.nightPain && !!state.sh.smoke.status && !!state.sh.drink.status;
+}
+function updateShStatus(){
+  markDone("sh", shComplete());
+}
+function renderMenopause(){
+  const wrap = document.getElementById("menopauseGroup");
+  wrap.innerHTML = chipGroupHtml(["남성","유","무"], state.menopause, "setMenopause('__VAL__')");
+  updateShStatus();
+}
+function setMenopause(v){
+  state.menopause = v;
+  renderMenopause(); renderPreview();
+}
+function renderNightPain(){
+  const wrap = document.getElementById("nightPainGroup");
+  wrap.innerHTML = chipGroupHtml(["유","무"], state.sh.nightPain, "setNightPain('__VAL__')");
+  updateShStatus();
+}
+function setNightPain(v){
+  state.sh.nightPain = v;
+  renderNightPain(); renderPreview();
+}
+function onShTextChanged(field, val){
+  state.sh[field] = val;
+  renderPreview();
+}
+function smokeDrinkGroupHtml(field){
+  const s = state.sh[field];
+  const detailVisible = s.status === "유";
+  const placeholder = field === "smoke" ? "예: 반갑~한갑/일 (비워두면 '-'로 표기)" : "예: 소주 1병/주 (비워두면 '-'로 표기)";
+  return '<div class="cc-combo-group">' + chipGroupHtml(["무","유"], s.status, "set" + (field==="smoke"?"Smoke":"Drink") + "Status('__VAL__')") + '</div>' +
+    (detailVisible ? '<input type="text" style="margin-top:8px;max-width:280px;" placeholder="' + placeholder + '" value="' + escapeHtml(s.detail) + '" oninput="set' + (field==="smoke"?"Smoke":"Drink") + 'Detail(this.value)" />' : '');
+}
+function renderSmoke(){
+  document.getElementById("smokeGroup").innerHTML = smokeDrinkGroupHtml("smoke");
+  updateShStatus();
+}
+function setSmokeStatus(v){
+  state.sh.smoke.status = v;
+  renderSmoke(); renderPreview();
+}
+function setSmokeDetail(v){
+  state.sh.smoke.detail = v;
+  renderPreview();
+}
+function renderDrink(){
+  document.getElementById("drinkGroup").innerHTML = smokeDrinkGroupHtml("drink");
+  updateShStatus();
+}
+function setDrinkStatus(v){
+  state.sh.drink.status = v;
+  renderDrink(); renderPreview();
+}
+function setDrinkDetail(v){
+  state.sh.drink.detail = v;
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 5: P/I  (F/H와 같은 UI, 관계 체크박스만 없음)
+--------------------------------------------------------- */
+function piRowHtml(p, i){
+  return '<div class="cc-row-block">' +
+    '<input type="text" value="' + escapeHtml(p.text) + '" placeholder="검사/치료 내역 입력" style="flex:1;" oninput="editPi(' + i + ', this.value)" />' +
+    '<button type="button" class="row-del-btn" onclick="removePi(' + i + ')">✕</button>' +
+  '</div>';
+}
+function renderPi(){
+  const wrap = document.getElementById("piList");
+  wrap.innerHTML = state.pi.length ? state.pi.map(piRowHtml).join("") : '<p class="hint">- (해당 없음)</p>';
+  markDone("pi", true); // "-"도 유효한 값이라 항상 완료 처리
+}
+function addPi(){
+  state.pi.push({ text:"" });
+  renderPi(); renderPreview();
+}
+function removePi(i){
+  state.pi.splice(i,1);
+  renderPi(); renderPreview();
+}
+function editPi(i, val){
+  state.pi[i].text = val;
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 6: ODI / NDI — STEP1의 요통(LBP)/항강통(Neck pain) 활성화 여부와
+   순서에 따라 나타남. 10자리 숫자 입력 → (총합)/(0이 아닌 자릿수 개수*5)*100
+   칸을 10개로 나눠 한 칸에 한 자리씩 입력하고, 입력하면 자동으로 다음 칸으로
+   넘어가게 함(같은 숫자를 4번 연속 입력하면 원문자로 바뀌는 입력기 설정 때문에
+   한 칸짜리 입력만 허용해서 우회함).
+--------------------------------------------------------- */
+function computeIndexScore(digits){
+  if(digits.length !== 10) return null;
+  const nums = digits.split("").map(Number);
+  const sum = nums.reduce((a,b) => a+b, 0);
+  const nonZeroCount = nums.filter(n => n !== 0).length;
+  if(nonZeroCount === 0) return 0;
+  const pct = (sum / (nonZeroCount * 5)) * 100;
+  return Math.round(pct * 10) / 10;
+}
+function cellsFilledCount(st){
+  return st.cells.filter(c => c !== "").length;
+}
+function quantHintText(st){
+  const filled = cellsFilledCount(st);
+  if(filled === 0) return "";
+  if(filled < 10) return filled + "/10칸 입력 중";
+  const score = computeIndexScore(st.cells.join(""));
+  return score === null ? "숫자 10자리를 입력하세요" : "계산값: " + score + "%";
+}
+function quantCellHtml(key, idx, val){
+  return '<input type="text" maxlength="1" inputmode="numeric" class="quant-cell" data-key="' + key + '" data-idx="' + idx + '" value="' + escapeHtml(val) + '" oninput="onQuantCellInput(this)" onkeydown="onQuantCellKeydown(event, this)" />';
+}
+function quantRowHtml(key){
+  const label = key === "odi" ? "ODI" : "NDI";
+  const st = state[key];
+  const cellsHtml = st.cells.map((v, i) => quantCellHtml(key, i, v)).join("");
+  return '<div class="cc-row-block quant-row" data-key="' + key + '">' +
+    '<span class="cc-flabel-inline" style="width:34px;">' + label + '</span>' +
+    '<div class="quant-cells">' + cellsHtml + '</div>' +
+    '<span class="hint quant-hint" style="margin:0;">' + quantHintText(st) + '</span>' +
+  '</div>';
+}
+function quantActiveKeys(){
+  const lbpIdx = state.cc.order.indexOf("lbp");
+  const neckIdx = state.cc.order.indexOf("neck");
+  const hasLbp = lbpIdx !== -1, hasNeck = neckIdx !== -1;
+  if(hasLbp && hasNeck) return lbpIdx < neckIdx ? ["odi","ndi"] : ["ndi","odi"];
+  if(hasLbp) return ["odi"];
+  if(hasNeck) return ["ndi"];
+  return [];
+}
+function quantAllComplete(){
+  return quantActiveKeys().length > 0 && quantActiveKeys().every(k => computeIndexScore(state[k].cells.join("")) !== null);
+}
+function renderQuant(){
+  const stepEl = document.querySelector('.step[data-step="quant"]');
+  const keys = quantActiveKeys();
+  stepEl.style.display = keys.length ? "" : "none";
+  const wrap = document.getElementById("quantList");
+  wrap.innerHTML = keys.map(quantRowHtml).join("");
+  markDone("quant", quantAllComplete());
+}
+function onQuantCellInput(el){
+  const key = el.dataset.key;
+  const idx = parseInt(el.dataset.idx, 10);
+  const raw = el.value.replace(/[^0-9]/g, "");
+  if(raw.length > 1){
+    // 붙여넣기 등으로 여러 자리가 한 번에 들어온 경우 이어지는 칸에 순서대로 채움
+    for(let i = 0; i < raw.length && (idx+i) < 10; i++){
+      state[key].cells[idx+i] = raw[i];
+      const cellEl = document.querySelector('.quant-cell[data-key="' + key + '"][data-idx="' + (idx+i) + '"]');
+      if(cellEl) cellEl.value = raw[i];
+    }
+    const landIdx = Math.min(idx + raw.length, 9);
+    const landEl = document.querySelector('.quant-cell[data-key="' + key + '"][data-idx="' + landIdx + '"]');
+    if(landEl) landEl.focus();
+  } else {
+    state[key].cells[idx] = raw;
+    el.value = raw;
+    if(raw && idx < 9){
+      const next = document.querySelector('.quant-cell[data-key="' + key + '"][data-idx="' + (idx+1) + '"]');
+      if(next) next.focus();
+    }
+  }
+  state[key].value = computeIndexScore(state[key].cells.join(""));
+  const row = el.closest(".quant-row");
+  if(row) row.querySelector(".quant-hint").textContent = quantHintText(state[key]);
+  markDone("quant", quantAllComplete());
+  renderPreview();
+}
+function onQuantCellKeydown(e, el){
+  if(e.key !== "Backspace" || el.value) return;
+  const key = el.dataset.key;
+  const idx = parseInt(el.dataset.idx, 10);
+  if(idx > 0){
+    const prev = document.querySelector('.quant-cell[data-key="' + key + '"][data-idx="' + (idx-1) + '"]');
+    if(prev) prev.focus();
+  }
+}
+
+/* ---------------------------------------------------------
+   STEP 7: 진단검사
+--------------------------------------------------------- */
+function todayIso(){
+  const d = new Date();
+  return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate());
+}
+function renderImagingSelect(){
+  const sel = document.getElementById("imagingSelect");
+  const prev = sel.value;
+  sel.innerHTML = state.imagingCatalog.map((e,i) => '<option value="' + i + '">' + escapeHtml(e.name) + '</option>').join("");
+  if(prev && state.imagingCatalog[prev]) sel.value = prev;
+}
+function addImaging(){
+  const sel = document.getElementById("imagingSelect");
+  const ex = state.imagingCatalog[parseInt(sel.value, 10)];
+  if(!ex) return;
+  state.imaging.push({ name: ex.name, lat: ex.lat, side:"", date: todayIso(), findings:"", external:false, externalOrg:"" });
+  renderImagingList(); renderPreview();
+}
+function removeImaging(i){
+  state.imaging.splice(i,1);
+  renderImagingList(); renderPreview();
+}
+function moveImaging(idx, dir){
+  const arr = state.imaging;
+  const j = idx + dir;
+  if(j < 0 || j >= arr.length) return;
+  const tmp = arr[idx]; arr[idx] = arr[j]; arr[j] = tmp;
+  renderImagingList(); renderPreview();
+}
+function editImagingDate(i, val){
+  state.imaging[i].date = val;
+  renderPreview();
+}
+function editImagingFindings(i, val){
+  state.imaging[i].findings = val;
+  renderPreview();
+}
+function setImagingSide(i, val){
+  state.imaging[i].side = val;
+  renderImagingList(); renderPreview();
+}
+function setImagingExternal(i, checked){
+  state.imaging[i].external = checked;
+  renderImagingList(); renderPreview();
+}
+function editImagingExternalOrg(i, val){
+  state.imaging[i].externalOrg = val;
+  renderPreview();
+}
+function imagingCardHtml(item, i, total){
+  const upDis = i <= 0 ? "disabled" : "";
+  const downDis = i >= total-1 ? "disabled" : "";
+  const lateralityHtml = item.lat ?
+    '<div class="cc-field-row"><span class="cc-flabel">측</span>' + chipGroupHtml(["BOTH","LT.","RT."], item.side, "setImagingSide(" + i + ",'__VAL__')") + '</div>' : "";
+  return '<div class="imaging-card">' +
+    '<div class="imaging-card-head">' +
+      '<span class="cc-order-badge">' + (i+1) + '</span>' +
+      '<strong style="font-size:13px; flex:1;">' + escapeHtml(item.name) + '</strong>' +
+      '<span class="cc-order-btns"><button type="button" ' + upDis + ' onclick="moveImaging(' + i + ', -1)">▲</button><button type="button" ' + downDis + ' onclick="moveImaging(' + i + ', 1)">▼</button></span>' +
+      '<button type="button" class="row-del-btn" onclick="removeImaging(' + i + ')">✕</button>' +
+    '</div>' +
+    '<div class="cc-combo-group"><span class="cc-flabel-inline">날짜</span><input type="date" value="' + item.date + '" oninput="editImagingDate(' + i + ', this.value)" style="max-width:150px;" />' +
+      '<label style="display:flex; align-items:center; gap:4px; font-size:12px; margin-left:8px;"><input type="checkbox" ' + (item.external ? "checked" : "") + ' onchange="setImagingExternal(' + i + ', this.checked)" />외부</label>' +
+      '<input type="text" placeholder="촬영 기관명" value="' + escapeHtml(item.externalOrg || "") + '" ' + (item.external ? "" : "disabled") + ' oninput="editImagingExternalOrg(' + i + ', this.value)" style="flex:1; min-width:100px;" />' +
+    '</div>' +
+    lateralityHtml +
+    '<div class="cc-field-row" style="flex-direction:column; align-items:stretch;"><span class="cc-flabel">소견 (줄마다 따로 입력, 줄마다 -가 붙어요)</span><textarea style="width:100%; min-height:56px;" placeholder="비워두면 \'-판독중■\'으로 표기" oninput="editImagingFindings(' + i + ', this.value)">' + escapeHtml(item.findings) + '</textarea></div>' +
+  '</div>';
+}
+function renderImagingList(){
+  const wrap = document.getElementById("imagingList");
+  wrap.innerHTML = state.imaging.length ? state.imaging.map((item,i) => imagingCardHtml(item, i, state.imaging.length)).join("") : '<p class="hint">추가된 검사가 없어요.</p>';
+  markDone("imaging", state.imaging.length > 0 || state.imagingSkip);
+}
+// 체크하면 진단검사 목록/추가 UI를 잠그고, 출력에는 목록 대신 "[영상검사 미진행]" 한 줄만 나감
+function toggleImagingSkip(checked){
+  state.imagingSkip = checked;
+  const sel = document.getElementById("imagingSelect");
+  const addBtn = document.querySelector('.step[data-step="imaging"] .btn-row .line-btn');
+  if(sel) sel.disabled = checked;
+  if(addBtn) addBtn.disabled = checked;
+  renderImagingList();
+  renderPreview();
+}
+// 최종 문서용 포맷: 측이 있으면 "BOTH "/"LT. "/"RT. " 접두어를 검사명 앞에 붙이고,
+// 소견은 입력된 텍스트의 줄마다 "-"를 붙임(공란이면 "-판독중■" 한 줄).
+function imagingLatPrefix(item){
+  if(!item.lat || !item.side) return "";
+  return item.side + " ";
+}
+function imagingEntryText(item){
+  let dateStr = fmtDateNoQuote(fromISO(item.date)) || item.date;
+  if(item.external) dateStr += ", 외부, " + ((item.externalOrg || "").trim() || "-");
+  const head = imagingLatPrefix(item) + item.name + "(" + dateStr + ")";
+  const lines = (item.findings || "").split("\n").map(s => s.trim()).filter(Boolean);
+  const body = lines.length ? lines.map(l => "-" + l).join("\n") : "-판독중■";
+  return head + "\n" + body;
+}
+
+/* ---------------------------------------------------------
+   STEP 7 부속: 검사 목록 관리 모달 (톱니바퀴)
+--------------------------------------------------------- */
+function openImagingCatalogModal(){
+  renderImagingCatalogList();
+  document.getElementById("imagingCatalogModal").style.display = "flex";
+}
+function closeImagingCatalogModal(){
+  document.getElementById("imagingCatalogModal").style.display = "none";
+}
+function imagingCatalogRowHtml(item, i){
+  return '<div class="cc-row-block">' +
+    '<input type="text" value="' + escapeHtml(item.name) + '" style="flex:1;" oninput="editImagingCatalogName(' + i + ', this.value)" />' +
+    '<label style="display:flex; align-items:center; gap:4px; font-size:12px; color:var(--ink-soft); white-space:nowrap;">' +
+      '<input type="checkbox" ' + (item.lat ? "checked" : "") + ' onchange="toggleImagingCatalogLat(' + i + ', this.checked)" /> 방향선택</label>' +
+    '<button type="button" class="row-del-btn" onclick="removeImagingCatalogEntry(' + i + ')">✕</button>' +
+  '</div>';
+}
+function renderImagingCatalogList(){
+  document.getElementById("imagingCatalogList").innerHTML = state.imagingCatalog.map(imagingCatalogRowHtml).join("");
+}
+function editImagingCatalogName(i, val){
+  state.imagingCatalog[i].name = val;
+  renderImagingSelect();
+}
+function toggleImagingCatalogLat(i, val){
+  state.imagingCatalog[i].lat = val;
+  renderImagingSelect();
+}
+function removeImagingCatalogEntry(i){
+  state.imagingCatalog.splice(i,1);
+  renderImagingCatalogList();
+  renderImagingSelect();
+}
+function addImagingCatalogEntry(){
+  const nameInput = document.getElementById("imagingCatalogNewName");
+  const latInput = document.getElementById("imagingCatalogNewLat");
+  const name = (nameInput.value || "").trim();
+  if(!name) return;
+  state.imagingCatalog.push({ name, lat: latInput.checked });
+  nameInput.value = "";
+  latInput.checked = false;
+  renderImagingCatalogList();
+  renderImagingSelect();
+}
+
+/* ---------------------------------------------------------
+   STEP 8: P/E — STEP1에서 활성화된 요통/항강통/관절6종 순서를 따라
+   PE_TEMPLATE 기본값을 보여주고, 숫자는 0~기본값, -/++ 표시는 클릭으로 순환
+--------------------------------------------------------- */
+// 값 문자열(예: "45/45", "(++/++, ++/++)", "(-)", "15'")을 편집 가능한
+// 숫자/토글 조각(atom)과 그 사이의 고정 문자열(parts)로 분해함.
+function pePickToggleCycle(tok){
+  if(tok === "++") return ["++","+","-","+++"];
+  return ["-","+"]; // "-" 기본, 그 외 예외적인 경우도 -/+ 토글로 처리
+}
+function parsePeValue(raw){
+  const re = /([0-9]+'?|\++|-+)/g;
+  const atoms = [];
+  const parts = [];
+  let lastIndex = 0, m;
+  while((m = re.exec(raw)) !== null){
+    parts.push(raw.slice(lastIndex, m.index));
+    const tok = m[0];
+    if(/^[0-9]/.test(tok)){
+      const suffix = tok.endsWith("'") ? "'" : "";
+      const max = parseInt(tok, 10);
+      // default는 초기경과기록지에서 "정상소견(=기본값에서 안 바뀜)" 행을 걸러낼 때 씀
+      atoms.push({ type:"num", max, suffix, value: max, default: max });
+    } else {
+      atoms.push({ type:"toggle", cycle: pePickToggleCycle(tok), value: tok, default: tok });
+    }
+    lastIndex = re.lastIndex;
+  }
+  parts.push(raw.slice(lastIndex));
+  return { parts, atoms };
+}
+function ensurePeBlock(region){
+  if(state.pe.blocks[region]) return;
+  const tpl = PE_TEMPLATE[region];
+  state.pe.blocks[region] = {
+    hasSub: tpl.hasSub,
+    items: tpl.items.map(it => ({ label: it.label, sub: it.sub, parsed: parsePeValue(it.value) }))
+  };
+}
+function peActiveRegions(){
+  const seen = [];
+  state.cc.order.forEach(id => {
+    const region = CC_TO_PE_REGION[id];
+    if(region && seen.indexOf(region) === -1) seen.push(region);
+  });
+  return seen;
+}
+function setPeNum(region, idx, ai, val, el){
+  const atom = state.pe.blocks[region].items[idx].parsed.atoms[ai];
+  let n = parseInt(val, 10);
+  if(isNaN(n)) n = 0;
+  n = Math.max(0, Math.min(atom.max, n));
+  atom.value = n;
+  if(el && el.value !== String(n)) el.value = n;
+  renderPreview();
+}
+function togglePeAtom(region, idx, ai){
+  const atom = state.pe.blocks[region].items[idx].parsed.atoms[ai];
+  const curIdx = atom.cycle.indexOf(atom.value);
+  atom.value = atom.cycle[(curIdx + 1) % atom.cycle.length];
+  renderPe();
+  renderPreview();
+}
+function peAtomHtml(region, idx, ai, atom){
+  if(atom.type === "num"){
+    return '<input type="number" class="pe-num" min="0" max="' + atom.max + '" value="' + atom.value + '" oninput="setPeNum(\'' + region + '\',' + idx + ',' + ai + ',this.value,this)" />' + (atom.suffix || "");
+  }
+  return '<span class="pe-toggle" onclick="togglePeAtom(\'' + region + '\',' + idx + ',' + ai + ')">' + atom.value + '</span>';
+}
+function peItemRowHtml(region, idx, item){
+  let valueHtml = escapeHtml(item.parsed.parts[0] || "");
+  item.parsed.atoms.forEach((atom, ai) => {
+    valueHtml += peAtomHtml(region, idx, ai, atom) + escapeHtml(item.parsed.parts[ai+1] || "");
+  });
+  return '<div class="pe2-row"><span class="pe2-label">' + escapeHtml(item.label) + '</span><span class="pe2-value">' + valueHtml + '</span></div>';
+}
+function peRegionHtml(region){
+  const block = state.pe.blocks[region];
+  let body = "";
+  if(block.hasSub){
+    const romHtml = block.items.map((it,i) => ({it,i})).filter(x => x.it.sub === "ROM").map(x => peItemRowHtml(region, x.i, x.it)).join("");
+    const specialHtml = block.items.map((it,i) => ({it,i})).filter(x => x.it.sub === "SPECIAL").map(x => peItemRowHtml(region, x.i, x.it)).join("");
+    body = '<p class="pe-sub">ROM</p>' + romHtml + '<p class="pe-sub">Special test</p>' + specialHtml;
+  } else {
+    body = block.items.map((it,i) => peItemRowHtml(region, i, it)).join("");
+  }
+  return '<div class="region-block"><p class="region-title">P/E &lt;' + region + '&gt;</p>' + body + '</div>';
+}
+function renderPe(){
+  const stepEl = document.querySelector('.step[data-step="pe"]');
+  const regions = peActiveRegions();
+  stepEl.style.display = regions.length ? "" : "none";
+  regions.forEach(ensurePeBlock);
+  document.getElementById("peList").innerHTML = regions.map(peRegionHtml).join("");
+  markDone("pe", regions.length > 0);
+}
+// 초기경과기록지용: ROM은 항상 남기고, Special test는 기본값(정상소견)에서 안 바뀐 행은 빼되
+// SLR은 정상이어도 항상 남김.
+const PE_ALWAYS_KEEP_LABELS = ["SLR"];
+function peItemIsNormal(item){
+  return item.parsed.atoms.every(a => a.value === a.default);
+}
+function peItemKeptInProgressNote(item){
+  if(item.sub !== "SPECIAL") return true; // ROM(또는 sub 없는 항목)은 항상 유지
+  if(PE_ALWAYS_KEEP_LABELS.includes(item.label)) return true;
+  return !peItemIsNormal(item);
+}
+
+function openStep(key){
+  const el = document.querySelector('.step[data-step="'+key+'"]');
+  if(el) el.classList.add("open");
+}
+
+/* ---------------------------------------------------------
+   STEP 9: 추정진단 — 한글명/코드로 검색해서 클릭으로 추가, 순서 변경 가능,
+   톱니바퀴로 검색 대상 목록(dxCatalog) 자체를 관리
+--------------------------------------------------------- */
+function dxSearchMatches(){
+  const q = (state.dxSearch || "").trim().toLowerCase();
+  if(!q) return [];
+  return state.dxCatalog.filter(e =>
+    e.name.toLowerCase().includes(q) || e.code.toLowerCase().includes(q)
+  ).slice(0, 20);
+}
+function renderDxSearchResults(){
+  const wrap = document.getElementById("dxSearchResults");
+  const matches = dxSearchMatches();
+  if(!state.dxSearch.trim()){
+    wrap.innerHTML = "";
+    wrap.style.display = "none";
+    return;
+  }
+  wrap.style.display = "";
+  wrap.innerHTML = matches.length ?
+    matches.map((e,i) => {
+      const idx = state.dxCatalog.indexOf(e);
+      return '<div class="dx-search-item" onclick="addDx9(' + idx + ')">' +
+        '<span>' + escapeHtml(e.name) + '</span><span class="dx-code">' + escapeHtml(e.code) + '</span>' +
+      '</div>';
+    }).join("") :
+    '<p class="hint">일치하는 진단이 없어요.</p>';
+}
+function onDxSearchInput(val){
+  state.dxSearch = val;
+  renderDxSearchResults();
+}
+function addDx9(catalogIdx){
+  const e = state.dxCatalog[catalogIdx];
+  if(!e) return;
+  state.dxSelected.push({ name:e.name, code:e.code });
+  renderDxSelectedList();
+  renderPreview();
+}
+function removeDx9(i){
+  state.dxSelected.splice(i,1);
+  renderDxSelectedList();
+  renderPreview();
+}
+function moveDx9(idx, dir){
+  const arr = state.dxSelected;
+  const j = idx + dir;
+  if(j < 0 || j >= arr.length) return;
+  const tmp = arr[idx]; arr[idx] = arr[j]; arr[j] = tmp;
+  renderDxSelectedList();
+  renderPreview();
+}
+function dxSelectedRowHtml(item, i, total){
+  const upDis = i <= 0 ? "disabled" : "";
+  const downDis = i >= total-1 ? "disabled" : "";
+  return '<div class="imaging-card">' +
+    '<div class="imaging-card-head">' +
+      '<span class="cc-order-badge">' + (i+1) + '</span>' +
+      '<strong style="font-size:13px; flex:1;">' + escapeHtml(item.name) + ' <span class="dx-code">(' + escapeHtml(item.code) + ')</span></strong>' +
+      '<span class="cc-order-btns"><button type="button" ' + upDis + ' onclick="moveDx9(' + i + ', -1)">▲</button><button type="button" ' + downDis + ' onclick="moveDx9(' + i + ', 1)">▼</button></span>' +
+      '<button type="button" class="row-del-btn" onclick="removeDx9(' + i + ')">✕</button>' +
+    '</div>' +
+  '</div>';
+}
+function renderDxSelectedList(){
+  const wrap = document.getElementById("dxSelectedList");
+  wrap.innerHTML = state.dxSelected.length ? state.dxSelected.map((item,i) => dxSelectedRowHtml(item, i, state.dxSelected.length)).join("") : '<p class="hint">추가된 진단이 없어요.</p>';
+  markDone("dx9", state.dxSelected.length > 0);
+}
+function openDxCatalogModal(){
+  renderDxCatalogList();
+  document.getElementById("dxCatalogModal").style.display = "flex";
+}
+function closeDxCatalogModal(){
+  document.getElementById("dxCatalogModal").style.display = "none";
+}
+function dxCatalogRowHtml(item, i){
+  return '<div class="cc-row-block">' +
+    '<input type="text" value="' + escapeHtml(item.name) + '" placeholder="진단명" style="flex:1;" oninput="editDxCatalogName(' + i + ', this.value)" />' +
+    '<input type="text" value="' + escapeHtml(item.code) + '" placeholder="코드" style="max-width:90px;" oninput="editDxCatalogCode(' + i + ', this.value)" />' +
+    '<button type="button" class="row-del-btn" onclick="removeDxCatalogEntry(' + i + ')">✕</button>' +
+  '</div>';
+}
+function renderDxCatalogList(){
+  document.getElementById("dxCatalogList").innerHTML = state.dxCatalog.map(dxCatalogRowHtml).join("");
+}
+function editDxCatalogName(i, val){
+  state.dxCatalog[i].name = val;
+}
+function editDxCatalogCode(i, val){
+  state.dxCatalog[i].code = val;
+}
+function removeDxCatalogEntry(i){
+  state.dxCatalog.splice(i,1);
+  renderDxCatalogList();
+}
+function addDxCatalogEntry(){
+  const nameInput = document.getElementById("dxCatalogNewName");
+  const codeInput = document.getElementById("dxCatalogNewCode");
+  const name = (nameInput.value || "").trim();
+  const code = (codeInput.value || "").trim();
+  if(!name) return;
+  state.dxCatalog.push({ name, code });
+  nameInput.value = "";
+  codeInput.value = "";
+  renderDxCatalogList();
+}
+
+/* ---------------------------------------------------------
+   STEP 10: 약물 — 약명 + 복용방법(단순), 복용방법 기준으로 묶어서 미리보기
+--------------------------------------------------------- */
+function addMedSimple(){
+  state.medSimple.push({ name:"", freq: MED_FREQ_SIMPLE[0] });
+  renderMedSimpleList();
+  renderPreview();
+}
+function removeMedSimple(i){
+  state.medSimple.splice(i,1);
+  renderMedSimpleList();
+  renderPreview();
+}
+function editMedSimpleName(i, val){
+  state.medSimple[i].name = val;
+  renderMedSimplePreview();
+  renderPreview();
+}
+function editMedSimpleFreq(i, val){
+  state.medSimple[i].freq = val;
+  renderMedSimplePreview();
+  renderPreview();
+}
+function medSimpleRowHtml(m, i){
+  const freqOpts = MED_FREQ_SIMPLE.map(f => '<option value="'+f+'"'+(m.freq===f?" selected":"")+'>'+f+'</option>').join("");
+  return '<div class="cc-row-block">' +
+    '<input type="text" value="' + escapeHtml(m.name) + '" placeholder="약명" style="flex:1;" oninput="editMedSimpleName(' + i + ', this.value)" />' +
+    '<select style="flex:none; width:auto; min-width:100px;" onchange="editMedSimpleFreq(' + i + ', this.value)">' + freqOpts + '</select>' +
+    '<button type="button" class="row-del-btn" onclick="removeMedSimple(' + i + ')">✕</button>' +
+  '</div>';
+}
+function buildMedSimpleText(){
+  // 복용방법이 등장하는 순서대로 그룹을 묶고, 그룹 안에서는 입력한 순서를 유지함
+  const order = [];
+  const groups = {};
+  state.medSimple.forEach(m => {
+    if(!m.name.trim()) return;
+    if(!groups[m.freq]){ groups[m.freq] = []; order.push(m.freq); }
+    groups[m.freq].push(m.name.trim());
+  });
+  return order.map(freq => groups[freq].join(", ") + " " + freq).join(", ");
+}
+function renderMedSimplePreview(){
+  const el = document.getElementById("medSimplePreview");
+  if(!el) return;
+  const text = buildMedSimpleText();
+  el.textContent = text || "-";
+}
+function renderMedSimpleList(){
+  const wrap = document.getElementById("medSimpleList");
+  wrap.innerHTML = state.medSimple.length ? state.medSimple.map(medSimpleRowHtml).join("") : '<p class="hint">추가된 약물이 없어요.</p>';
+  renderMedSimplePreview();
+  markDone("medsimple", state.medSimple.length > 0 || state.medSkip);
+}
+// 체크하면 약물 추가 UI를 잠그고, 입원기록지 마무리 문단의 "약물 치료는 ~" 줄이 아예 빠짐
+function toggleMedSkip(checked){
+  state.medSkip = checked;
+  const addBtn = document.querySelector('.step[data-step="medsimple"] .btn-row .line-btn');
+  if(addBtn) addBtn.disabled = checked;
+  renderMedSimpleList();
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 11: 경혈 — 부위(경항부/요배부/상지부/하지부)별 텍스트 입력("," 구분)
+--------------------------------------------------------- */
+// 경혈은 4개 부위 중 하나만 입력 가능(중요경혈침자술은 부위 하나에만 적용됨).
+// 한 부위에 값이 들어가면 나머지 3개는 비우고 잠가둠.
+function acupointLockedRegion(){
+  return ACUPOINT_REGIONS.find(r => (state.acupoint[r]||"").trim()) || null;
+}
+function editAcupoint(region, val, el){
+  state.acupoint[region] = val;
+  const locked = val.trim() ? region : null;
+  if(locked){
+    ACUPOINT_REGIONS.forEach(r => { if(r !== region) state.acupoint[r] = ""; });
+  }
+  // 포커스 유지를 위해 전체 재렌더 없이 다른 입력란만 직접 갱신(잠금/해제 반영)
+  const wrap = document.getElementById("acupointList");
+  if(wrap){
+    ACUPOINT_REGIONS.forEach((r, idx) => {
+      if(r === region) return; // 현재 입력 중인 필드는 건드리지 않음
+      const rowEl = wrap.children[idx];
+      const input = rowEl ? rowEl.querySelector("input") : null;
+      if(!input) return;
+      const shouldDisable = !!locked;
+      input.disabled = shouldDisable;
+      if(shouldDisable) input.value = "";
+    });
+  }
+  renderPreview();
+}
+function acupointRowHtml(region){
+  const locked = acupointLockedRegion();
+  const disabled = locked && locked !== region;
+  return '<div class="cc-field-row">' +
+    '<span class="cc-flabel">' + escapeHtml(region) + '</span>' +
+    '<input type="text" value="' + escapeHtml(state.acupoint[region]) + '" placeholder="경혈을 \',\'로 구분해서 입력" style="flex:1;" ' + (disabled ? "disabled" : "") + ' oninput="editAcupoint(\'' + region + '\', this.value, this)" />' +
+  '</div>';
+}
+function renderAcupoint(){
+  const wrap = document.getElementById("acupointList");
+  wrap.innerHTML = ACUPOINT_REGIONS.map(acupointRowHtml).join("");
+  markDone("acupoint", true); // 비어 있어도 유효한 값이라 항상 완료 처리
+}
+// 입력된 부위의 경혈 목록(쉼표로 구분해 입력한 것을 배열로)
+function acupointPointsList(){
+  const region = acupointLockedRegion();
+  if(!region) return [];
+  return state.acupoint[region].split(",").map(s => s.trim()).filter(Boolean);
+}
+// 최종 문서용(초기경과기록지 P): 입력된 부위만 "중요경혈침자술({부위}) : {경혈, 경혈}"로 조합(쉼표 구분)
+function buildAcupointLine(){
+  const region = acupointLockedRegion();
+  if(!region) return "";
+  return "중요경혈침자술(" + region + ") : " + acupointPointsList().join(", ");
+}
+// 입원기록지 마무리 문단용: 경혈을 띄어쓰기로 나열
+function acupointPointsSpaced(){
+  const list = acupointPointsList();
+  return list.length ? list.join(" ") : "-";
+}
+// 압통점/근육 치료·약침치료 부위는 경혈 잠금 부위(경항부/요배부/상지부/하지부)에 따라 달라짐
+function pressureMuscleLine(){
+  const region = acupointLockedRegion();
+  if(region === "요배부") return "요방형근";
+  if(region === "경항부") return "승모근";
+  if(region === "상지부") return "극상근";
+  if(region === "하지부") return "가자미근";
+  return "[※확인 필요]";
+}
+function yakchimRegionLine(){
+  const region = acupointLockedRegion();
+  if(region === "요배부") return "요부 협척혈";
+  if(region === "경항부") return "경부 협척혈";
+  if(region === "상지부") return "상지부 견정혈";
+  if(region === "하지부") return "하지부 족삼리혈";
+  return "[※확인 필요]";
+}
+
+/* ---------------------------------------------------------
+   STEP 12: S차팅 — 자유 서술 텍스트
+--------------------------------------------------------- */
+function editSChart(val){
+  state.schart = val;
+  markDone("schart", true);
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   Progress note parsing
+--------------------------------------------------------- */
+function parseNote(text){
+  // S)/O)/A)/P) markers are sometimes glued to the first content line with no
+  // line break (e.g. "O)NDI : 58" or "A)-기타 명시된..."). Force them onto their
+  // own line so the section marker and its first line both parse correctly.
+  text = text.replace(/^([SOAP])\)/gm, "$1)\n");
+  const lines = text.split(/\r?\n/);
+  let mode = null;
+  let peRegion = null, peSub = null;
+  let activeBlock = null; // {type:'problem'|'imaging', ref}
+  const result = { dx:[], imaging:[], ndi:null, odi:null, problems:[], pe:{} };
+
+  for(const raw of lines){
+    const trimmed = raw.trim();
+    if(!trimmed) continue;
+
+    if(/^S\)/.test(trimmed)){ mode="S"; continue; }
+    if(/^O\)/.test(trimmed)){ mode="O"; peRegion=null; peSub=null; activeBlock=null; continue; }
+    if(/^A\)/.test(trimmed)){ mode="A"; peRegion=null; activeBlock=null; continue; }
+    if(/^P\)/.test(trimmed)){ mode="P"; continue; }
+
+    if(mode==="A"){
+      if(trimmed.startsWith("-")){
+        result.dx.push(trimmed.slice(1).trim());
+      }
+      continue;
+    }
+
+    if(mode==="O"){
+      const peMatch = trimmed.match(/^P\/E\s*<\s*([^>]+?)\s*check\s*>/i);
+      if(peMatch){
+        peRegion = peMatch[1].toUpperCase().replace(/\s+/g,"");
+        peSub = null;
+        activeBlock = null;
+        if(!result.pe[peRegion]) result.pe[peRegion] = [];
+        continue;
+      }
+      if(peRegion){
+        if(/^ROM$/i.test(trimmed)){ peSub="ROM"; continue; }
+        if(/^Special\s*test$/i.test(trimmed)){ peSub="SPECIAL"; continue; }
+        const m = raw.match(/^\s*(.+?)\s{2,}(\S.*)$/);
+        if(m){
+          result.pe[peRegion].push({ label:m[1].trim(), value:m[2].trim(), sub:peSub });
+        }
+        continue;
+      }
+      const ndiM = trimmed.match(/^NDI\s*[:：]\s*(\S+)/i);
+      if(ndiM){ result.ndi = normalizeQuantValue(ndiM[1]); continue; }
+      const odiM = trimmed.match(/^ODI\s*[:：]\s*(\S+)/i);
+      if(odiM){ result.odi = normalizeQuantValue(odiM[1]); continue; }
+
+      const probM = trimmed.match(/^#(\d+)\.(.+)$/);
+      if(probM){
+        const p = { num:probM[1], title:probM[2].trim(), lines:[] };
+        result.problems.push(p);
+        activeBlock = { type:"problem", ref:p };
+        continue;
+      }
+      const imgM = trimmed.match(/^([^\-#].*?)\((\d{2}\.\d{2}\.\d{2})([^)]*)\)\s*$/);
+      if(imgM){
+        const im = { title:imgM[1].trim(), date:imgM[2], extra:(imgM[3]||"").replace(/^[,\s]+/,"").trim(), lines:[] };
+        result.imaging.push(im);
+        activeBlock = { type:"imaging", ref:im };
+        continue;
+      }
+      if(trimmed.startsWith("-") && activeBlock){
+        const content = trimmed.slice(1).trim();
+        if(activeBlock.type === "problem" && NOISE_LINES.includes(content)){
+          continue; // routine note, never shown in the discharge summary
+        }
+        activeBlock.ref.lines.push(content);
+        continue;
+      }
+    }
+  }
+  return result;
+}
+
+function extractNrs(line){
+  const m = line.match(/\(NRS\s*([^)]+)\)/i);
+  if(!m) return null;
+  const nums = m[1].match(/(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)/);
+  if(!nums) return null;
+  return { before: parseFloat(nums[1]), after: parseFloat(nums[2]) };
+}
+function nrsLabel(diff){
+  if(diff >= 2) return "호전";
+  if(diff === 1) return "미약호전";
+  return "별무호전";
+}
+
+function sortDx(list){
+  const groups = { M:[], S:[], OTHER:[], V:[] };
+  for(const d of list){
+    const m = d.text.match(/\(([A-Za-z])\d+[^)]*\)\s*$/);
+    const letter = m ? m[1].toUpperCase() : "OTHER";
+    if(letter==="M") groups.M.push(d);
+    else if(letter==="S") groups.S.push(d);
+    else if(letter==="V") groups.V.push(d);
+    else groups.OTHER.push(d);
+  }
+  return [...groups.M, ...groups.S, ...groups.OTHER, ...groups.V];
+}
+
+function impDateKey(imp){
+  return imp.date || "00.00.00";
+}
+function sortImp(list){
+  return [...list].sort((a,b) => impDateKey(b).localeCompare(impDateKey(a)));
+}
+function impHasPendingMarker(imp){
+  const text = imp.title + " " + imp.lines.join(" ");
+  return /(판독중|■|●)/.test(text);
+}
+
+/* ---------------------------------------------------------
+   Admission-date raw paste parsing
+--------------------------------------------------------- */
+function parseAdmRaw(raw){
+  const firstLine = (raw || "").split(/\r?\n/)[0].trim();
+  const m = firstLine.match(/^(\d{1,2})\.(\d{1,2})/);
+  if(!m) return null;
+  const year = new Date().getFullYear();
+  return new Date(year, parseInt(m[1],10)-1, parseInt(m[2],10));
+}
+
+/* ---------------------------------------------------------
+   Lab/X-ray free-text parsing
+   Blocks aren't reliably separated by blank lines in real pastes, so a new
+   block starts wherever a line itself looks like "TITLE(YY.MM.DD)".
+--------------------------------------------------------- */
+function parseLabXray(raw){
+  const lines = (raw || "").split(/\r?\n/);
+  const blocks = [];
+  let current = null;
+  // A normal header: "TITLE(YY.MM.DD)". Each date slot may also be the literal
+  // placeholder "##" — the source system's way of saying "no date on file",
+  // which we treat as a "none" result (kept as literal text, value shown as "-").
+  const headerWithDateRe = /^([^\-].*?)\((\d{2}|##)\.(\d{2}|##)\.(\d{2}|##)\)\s*$/;
+  // A bare category name with nothing else on the line — paired with a "■"/"●"
+  // body, this is the source system's "null" marker (no result recorded at all,
+  // not even a placeholder date).
+  const bareHeaderRe = /^(Lab)$/i;
+
+  for(const line of lines){
+    const trimmed = line.trim();
+    if(!trimmed) continue;
+    const hm = trimmed.match(headerWithDateRe);
+    if(hm){
+      const dateStr = hm[2] + "." + hm[3] + "." + hm[4];
+      current = {
+        title: hm[1].trim(),
+        date: dateStr,
+        sortKey: dateStr.includes("#") ? "" : dateStr,
+        forceBlank: dateStr.includes("#"),
+        body: []
+      };
+      blocks.push(current);
+      continue;
+    }
+    if(bareHeaderRe.test(trimmed)){
+      current = { title: trimmed, date: null, sortKey: "", forceBlank: true, body: [] };
+      blocks.push(current);
+      continue;
+    }
+    if(current) current.body.push(line.replace(/\s+$/,""));
+  }
+
+  const lab = [], xray = [];
+  for(const item of blocks){
+    if(/lab/i.test(item.title)) lab.push(item);
+    else xray.push(item);
+  }
+  // Real-dated entries sort newest-first; placeholder/null entries (empty sortKey) fall last.
+  const byDateDesc = (a,b) => (b.sortKey||"").localeCompare(a.sortKey||"");
+  lab.sort(byDateDesc);
+  xray.sort(byDateDesc);
+
+  function bodyText(item){
+    if(item.forceBlank) return "  -";
+    return item.body.length ? item.body.join("\n") : "";
+  }
+
+  const parts = [];
+  let catNum = 0;
+  if(lab.length){
+    catNum++;
+    lab.forEach((item, i) => {
+      const titleWithDate = item.date ? (item.title + "(" + item.date + ")") : item.title;
+      const head = (i===0 ? (catNum + "." + titleWithDate) : titleWithDate);
+      const body = bodyText(item);
+      parts.push(head + (body ? "\n" + body : ""));
+    });
+  }
+  if(xray.length){
+    catNum++;
+    const lines = [catNum + ".X-ray finding"];
+    xray.forEach((item, i) => {
+      const roman = ROMAN[i] || (i+1);
+      const titleWithDate = item.date ? (item.title + "(" + item.date + ")") : item.title;
+      const body = bodyText(item);
+      lines.push(roman + ")" + titleWithDate + (body ? "\n" + body : ""));
+    });
+    parts.push(lines.join("\n"));
+  }
+  return parts.join("\n");
+}
+
+/* ---------------------------------------------------------
+   Rendering: STEP 1 note parse
+--------------------------------------------------------- */
+function parseNoteClicked(){
+  const text = document.getElementById("noteInput").value;
+  if(!text.trim()){
+    document.getElementById("noteParseSummary").textContent = "경과기록지를 먼저 붙여넣어 주세요.";
+    return;
+  }
+  const parsed = parseNote(text);
+
+  state.dx = sortDx(parsed.dx.map(t => ({text:t})));
+  state.dxConfirmed = false;
+
+  state.imp = sortImp(parsed.imaging.map(im => ({...im})));
+  state.impConfirmed = false;
+
+  state.ndi = { source: parsed.ndi || "", value:"" };
+  state.odi = { source: parsed.odi || "", value:"" };
+
+  // quant order from problem list: which comes first, LBP-ish(ODI) or Neck-ish(NDI)
+  let order = ["ODI","NDI"];
+  const lbpIdx = parsed.problems.findIndex(p => /lbp|요추|허리|low\s*back/i.test(p.title));
+  const neckIdx = parsed.problems.findIndex(p => /neck|경추|목/i.test(p.title));
+  if(lbpIdx>=0 && neckIdx>=0){
+    order = lbpIdx < neckIdx ? ["ODI","NDI"] : ["NDI","ODI"];
+  } else if(neckIdx>=0 && lbpIdx<0){
+    order = ["NDI"];
+  } else if(lbpIdx>=0 && neckIdx<0){
+    order = ["ODI"];
+  }
+  state.quantOrder = order;
+
+  state.problems = parsed.problems.map(p => {
+    const lines = p.lines.map(raw => {
+      const nrs = extractNrs(raw);
+      return nrs ? {raw, isNrs:true, before:nrs.before, after:nrs.after} : {raw, isNrs:false};
+    });
+    return { num:p.num, title:p.title, lines };
+  });
+
+  // A body region only belongs in section 4 if the progress note actually has a
+  // "P/E <REGION check>" block for it — diagnoses/problems can mention a region
+  // (e.g. a shoulder sprain code) without it being part of today's exam.
+  const peRegions = {};
+  for(const region of REGION_ORDER){
+    const tpl = PE_TEMPLATE[region];
+    const notePE = parsed.pe[region] || parsed.pe[region.replace("-","")] || [];
+    if(notePE.length === 0) continue;
+    const items = tpl.items.map(ti => {
+      const match = notePE.find(np => normLabel(np.label) === normLabel(ti.label));
+      return {
+        label: ti.label,
+        sub: ti.sub || null,
+        template: ti.value,
+        tracked: !!match,
+        before: match ? match.value : ti.value,
+        after: match ? match.value : ti.value
+      };
+    });
+    peRegions[region] = { hasSub: tpl.hasSub, items };
+  }
+  state.peRegions = peRegions;
+
+  document.getElementById("noteParseSummary").textContent =
+    "상병 " + state.dx.length + "개, 영상검사 " + state.imp.length + "개, 문제목록 " + state.problems.length + "개, P/E 부위 " + Object.keys(peRegions).length + "개 인식됨.";
+  markDone("note", true);
+
+  renderDx();
+  renderImp();
+  renderQuantNrsPe();
+  openStep("dx");
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 2 (part): admission date raw paste, O/S, 검사소견
+   Each is pasted into its own box, so no cell-position guessing is needed.
+--------------------------------------------------------- */
+function onAdmRawChanged(){
+  const raw = document.getElementById("admRawInput").value;
+  const adm = parseAdmRaw(raw);
+  if(adm){
+    state.admDate = adm;
+    document.getElementById("admDate").value = toISO(adm);
+  }
+  if(!document.getElementById("dcDate").value){
+    state.dcDate = new Date();
+    document.getElementById("dcDate").value = toISO(state.dcDate);
+  }
+  onDatesChanged();
+}
+
+function onOsChanged(){
+  const val = document.getElementById("osInput").value;
+  markDone("os", !!val.trim());
+  renderPreview();
+}
+
+function onLabXrayRawChanged(){
+  const raw = document.getElementById("labxrayRaw").value;
+  document.getElementById("labxrayOut").value = parseLabXray(raw);
+  markDone("labxray", !!raw.trim());
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 3: dates
+--------------------------------------------------------- */
+function onDatesChanged(skipRender){
+  const admVal = document.getElementById("admDate").value;
+  const dcVal = document.getElementById("dcDate").value;
+  state.admDate = fromISO(admVal);
+  state.dcDate = fromISO(dcVal);
+  const daysEl = document.getElementById("totalDaysHint");
+  if(state.admDate && state.dcDate){
+    const days = totalDaysBetween(state.admDate, state.dcDate);
+    daysEl.textContent = "총 입원일수: " + days + "일간 (" + fmtDateNoQuote(state.admDate) + " ~ " + fmtDateNoQuote(state.dcDate) + ")";
+    markDone("dates", true);
+  } else {
+    daysEl.textContent = "";
+    markDone("dates", false);
+  }
+  if(!skipRender) renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 4: 주진단명
+--------------------------------------------------------- */
+function renderDx(){
+  const wrap = document.getElementById("dxList");
+  wrap.innerHTML = "";
+  state.dx.forEach((d, i) => {
+    const m = d.text.match(/\(([A-Za-z])\d+[^)]*\)\s*$/);
+    const letter = m ? m[1].toUpperCase() : "?";
+    const row = document.createElement("div");
+    row.className = "tagline-row";
+    row.innerHTML = '<span class="grp">' + letter + '</span>' +
+      '<input type="text" value="' + escapeHtml(d.text) + '" data-idx="' + i + '" oninput="editDx(' + i + ')" />' +
+      '<button class="row-del-btn" type="button" onclick="removeDx(' + i + ')">삭제</button>';
+    wrap.appendChild(row);
+  });
+  markDone("dx", state.dx.length>0 && state.dxConfirmed);
+}
+function editDx(i){
+  const input = document.querySelector('#dxList input[data-idx="'+i+'"]');
+  state.dx[i].text = input.value;
+  renderPreview();
+}
+function removeDx(i){
+  state.dx.splice(i,1);
+  renderDx();
+  renderPreview();
+}
+function addDx(){
+  const input = document.getElementById("dxNewInput");
+  const val = input.value.trim();
+  if(!val) return;
+  state.dx.push({text: val});
+  state.dx = sortDx(state.dx);
+  input.value = "";
+  renderDx();
+  renderPreview();
+}
+function setDxConfirm(val){
+  state.dxConfirmed = val;
+  const box = document.getElementById("dxConfirmBox");
+  if(val){
+    box.classList.add("answered-yes");
+  } else {
+    box.classList.remove("answered-yes");
+  }
+  markDone("dx", state.dx.length>0 && val);
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 5: Imp
+--------------------------------------------------------- */
+function renderImp(){
+  const wrap = document.getElementById("impList");
+  wrap.innerHTML = "";
+  state.imp.forEach((im, i) => {
+    const pending = impHasPendingMarker(im);
+    const row = document.createElement("div");
+    row.className = "tagline-row" + (pending ? " warn" : "");
+    row.style.flexDirection = "column";
+    row.style.alignItems = "stretch";
+    row.innerHTML =
+      '<div style="display:flex;gap:8px;align-items:center;">' +
+        '<span class="grp">' + escapeHtml(im.date||"") + '</span>' +
+        '<input type="text" style="flex:1;" value="' + escapeHtml(im.title) + (im.extra?(" ("+escapeHtml(im.extra)+")"):"") + '" data-imptitle="' + i + '" oninput="editImpTitle(' + i + ')" />' +
+        '<button class="row-del-btn" type="button" onclick="removeImp(' + i + ')">삭제</button>' +
+      '</div>' +
+      '<textarea data-impbody="' + i + '" oninput="editImpBody(' + i + ')" style="margin-top:6px;">' + escapeHtml(im.lines.join("\n")) + '</textarea>' +
+      (pending ? '<div class="warn-note">판독 미완료 표기가 감지됐어요. 경과기록지를 수정한 뒤 다시 붙여넣어 주세요.</div>' : '');
+    wrap.appendChild(row);
+  });
+  markDone("imp", state.imp.length>0 && state.impConfirmed);
+}
+function editImpTitle(i){
+  const input = document.querySelector('[data-imptitle="'+i+'"]');
+  state.imp[i].title = input.value;
+  state.imp[i].extra = "";
+  renderPreview();
+}
+function editImpBody(i){
+  const ta = document.querySelector('[data-impbody="'+i+'"]');
+  state.imp[i].lines = ta.value.split(/\r?\n/).filter(l=>l.trim()!=="");
+  renderPreview();
+}
+function removeImp(i){
+  state.imp.splice(i,1);
+  renderImp();
+  renderPreview();
+}
+function addImp(){
+  state.imp.push({title:"새 검사", date:"00.00.00", extra:"", lines:["소견을 입력하세요"]});
+  state.imp = sortImp(state.imp);
+  renderImp();
+  renderPreview();
+}
+function setImpConfirm(val){
+  state.impConfirmed = val;
+  const box = document.getElementById("impConfirmBox");
+  box.classList.toggle("answered-yes", !!val);
+  markDone("imp", state.imp.length>0 && val);
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 6: quant + NRS + P/E
+--------------------------------------------------------- */
+function renderQuantNrsPe(){
+  // quant (ODI/NDI)
+  const qwrap = document.getElementById("quantList");
+  qwrap.innerHTML = "";
+  state.quantOrder.forEach(key => {
+    const obj = key==="ODI" ? state.odi : state.ndi;
+    const row = document.createElement("div");
+    row.className = "tagline-row";
+    row.innerHTML = '<span class="grp">' + key + '</span>' +
+      '<span style="font-size:12.5px;color:var(--ink-soft);min-width:70px;">' + escapeHtml(obj.source||"-") + ' → </span>' +
+      '<input type="text" placeholder="-" value="' + escapeHtml(obj.value||"") + '" data-quant="' + key + '" oninput="editQuant(\'' + key + '\')" style="max-width:90px;" />';
+    qwrap.appendChild(row);
+  });
+
+  // NRS problems
+  const nwrap = document.getElementById("nrsList");
+  nwrap.innerHTML = "";
+  state.problems.forEach((p, pi) => {
+    const nrsLines = p.lines.filter(l=>l.isNrs);
+    const maxDiff = nrsLines.length ? Math.max(...nrsLines.map(l=>l.before-l.after)) : 0;
+    const blockLabel = nrsLabel(maxDiff);
+    p.label = blockLabel;
+    const box = document.createElement("div");
+    box.className = "nrs-block";
+    let html = "<h4>#" + p.num + "." + escapeHtml(p.title) + "</h4>";
+    p.lines.forEach(l => {
+      const lbl = l.isNrs ? nrsLabel(l.before-l.after) : blockLabel;
+      html += '<div class="nrs-line">- ' + escapeHtml(l.raw) + ' <span class="nrs-badge">' + lbl + '</span></div>';
+    });
+    box.innerHTML = html;
+    nwrap.appendChild(box);
+  });
+  markDone("section4", state.problems.length>0);
+
+  // P/E
+  const pwrap = document.getElementById("peList");
+  pwrap.innerHTML = "";
+  const regions = Object.keys(state.peRegions);
+  regions.forEach(region => {
+    const data = state.peRegions[region];
+    const block = document.createElement("div");
+    block.className = "region-block";
+    let html = '<div class="region-title">P/E &lt;' + region + ' check&gt;</div>';
+    let lastSub = null;
+    data.items.forEach((item, ii) => {
+      if(data.hasSub && item.sub !== lastSub){
+        html += '<div class="pe-sub">' + (item.sub==="ROM" ? "ROM" : "Special test") + '</div>';
+        lastSub = item.sub;
+      }
+      if(item.tracked){
+        html += '<div class="pe-row tracked">' +
+          '<div class="pe-label">' + escapeHtml(item.label) + '</div>' +
+          '<div style="font-size:12px;color:var(--ink-faint);">' + escapeHtml(item.before) + '</div>' +
+          '<div class="arrow">→</div>' +
+          '<input type="text" value="' + escapeHtml(item.after) + '" data-pe="' + region + '|' + ii + '" oninput="editPe(\'' + region + '\',' + ii + ')" placeholder="퇴원전 측정값" />' +
+          '</div>';
+      } else {
+        html += '<div class="pe-row locked">' +
+          '<div class="pe-label">' + escapeHtml(item.label) + '</div>' +
+          '<div class="pe-fixed">' + escapeHtml(item.before) + '</div>' +
+          '<div class="arrow">→</div>' +
+          '<div class="pe-fixed">' + escapeHtml(item.after) + '</div>' +
+          '</div>';
+      }
+    });
+    block.innerHTML = html;
+    pwrap.appendChild(block);
+  });
+}
+function editQuant(key){
+  const input = document.querySelector('[data-quant="'+key+'"]');
+  if(key==="ODI") state.odi.value = input.value;
+  else state.ndi.value = input.value;
+  renderPreview();
+}
+function editPe(region, idx){
+  const input = document.querySelector('[data-pe="'+region+'|'+idx+'"]');
+  state.peRegions[region].items[idx].after = input.value;
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 9/10/11: treatment & medication
+--------------------------------------------------------- */
+function renderTreatment(){
+  const wrap = document.getElementById("treatmentList");
+  wrap.innerHTML = "";
+  TREATMENT_ITEMS.forEach((raw, i) => {
+    const hasHash = raw.startsWith("#");
+    const clean = raw.replace(/^#/, "");
+    const defaultChecked = !hasHash;
+    if(!(i in state.treatmentChecked)) state.treatmentChecked[i] = defaultChecked;
+    const row = document.createElement("label");
+    row.className = "check-item";
+    row.innerHTML = '<input type="checkbox" ' + (state.treatmentChecked[i] ? "checked" : "") + ' onchange="toggleTreatment(' + i + ', this.checked)" />' +
+      '<span>' + escapeHtml(clean) + '</span>';
+    wrap.appendChild(row);
+  });
+  markDone("treatment", true);
+}
+function toggleTreatment(i, checked){
+  state.treatmentChecked[i] = checked;
+  renderPreview();
+}
+
+function medRowHtml(m, i, isDc){
+  const unitOpts = UNIT_OPTIONS.map(u => '<option value="'+u+'"'+(m.unit===u?" selected":"")+'>'+u+'</option>').join("");
+  const freqOpts = FREQ_OPTIONS.map(f => '<option value="'+f+'"'+(m.freq===f?" selected":"")+'>'+f+'</option>').join("");
+  if(isDc){
+    return '<div class="med-row dc">' +
+      '<input type="text" value="' + escapeHtml(m.name) + '" oninput="editDcMed(' + i + ',\'name\',this.value)" placeholder="약명" />' +
+      '<input type="number" min="0" value="' + m.qty + '" oninput="editDcMed(' + i + ',\'qty\',this.value)" />' +
+      '<select onchange="editDcMed(' + i + ',\'unit\',this.value)">' + unitOpts + '</select>' +
+      '<select onchange="editDcMed(' + i + ',\'freq\',this.value)">' + freqOpts + '</select>' +
+      '<input type="number" min="1" value="' + m.days + '" oninput="editDcMed(' + i + ',\'days\',this.value)" placeholder="일수" />' +
+      '<button class="row-del-btn" type="button" onclick="removeDcMed(' + i + ')">✕</button>' +
+      '</div>';
+  }
+  return '<div class="med-row">' +
+    '<input type="text" value="' + escapeHtml(m.name) + '" oninput="editMed(' + i + ',\'name\',this.value)" placeholder="약명" />' +
+    '<input type="number" min="0" value="' + m.qty + '" oninput="editMed(' + i + ',\'qty\',this.value)" />' +
+    '<select onchange="editMed(' + i + ',\'unit\',this.value)">' + unitOpts + '</select>' +
+    '<select onchange="editMed(' + i + ',\'freq\',this.value)">' + freqOpts + '</select>' +
+    '<input type="date" value="' + toISO(m.start) + '" onchange="editMed(' + i + ',\'start\',this.value)" />' +
+    '<input type="date" value="' + toISO(m.end) + '" min="' + toISO(m.start) + '" onchange="editMed(' + i + ',\'end\',this.value)" />' +
+    '<button class="row-del-btn" type="button" onclick="removeMed(' + i + ')">✕</button>' +
+    '</div>';
+}
+function renderMeds(){
+  const wrap = document.getElementById("medList");
+  wrap.innerHTML = state.meds.map((m,i)=>medRowHtml(m,i,false)).join("");
+  markDone("medication", state.meds.length>0);
+}
+function renderDcMeds(){
+  const wrap = document.getElementById("dcMedList");
+  wrap.innerHTML = state.dcMeds.map((m,i)=>medRowHtml(m,i,true)).join("");
+  markDone("dcmed", state.dcMeds.length>0);
+}
+function addMed(){
+  const start = state.admDate || new Date();
+  state.meds.push({ name:"", qty:1, unit:"첩", freq:"BIDPC", start:new Date(start), end:new Date(start) });
+  renderMeds();
+  renderPreview();
+}
+// Drugs whose name contains this text get a sensible default dose/frequency
+// filled in automatically, since staff always prescribe them the same way.
+const MED_NAME_AUTODEFAULTS = [
+  { match:"(교통사고", qty:2, freq:"BIDPC" }
+];
+function applyMedNameAutodefault(m){
+  const hit = MED_NAME_AUTODEFAULTS.find(rule => (m.name||"").includes(rule.match));
+  if(hit){ m.qty = hit.qty; m.freq = hit.freq; }
+}
+function editMed(i, key, val){
+  const m = state.meds[i];
+  if(key==="qty") m.qty = parseFloat(val)||0;
+  else if(key==="start"){ m.start = fromISO(val); if(!m.end || m.end < m.start) m.end = new Date(m.start); renderMeds(); }
+  else if(key==="end"){ let e = fromISO(val); if(e < m.start) e = new Date(m.start); m.end = e; renderMeds(); }
+  else if(key==="name"){
+    m.name = val;
+    const before = { qty:m.qty, freq:m.freq };
+    applyMedNameAutodefault(m);
+    // Avoid a full renderMeds() here: the name field is still focused mid-keystroke,
+    // and re-rendering the row would wipe the cursor. Only patch qty/freq in place.
+    if(m.qty !== before.qty || m.freq !== before.freq){
+      const row = document.querySelectorAll("#medList .med-row")[i];
+      if(row){
+        const qtyInput = row.querySelector('input[type="number"]');
+        const freqSelect = row.querySelectorAll("select")[1];
+        if(qtyInput) qtyInput.value = m.qty;
+        if(freqSelect) freqSelect.value = m.freq;
+      }
+    }
+  }
+  else m[key] = val;
+  renderPreview();
+}
+function removeMed(i){ state.meds.splice(i,1); renderMeds(); renderPreview(); }
+
+function addDcMed(){
+  state.dcMeds.push({ name:"", qty:1, unit:"첩", freq:"BIDPC", days:4 });
+  renderDcMeds();
+  renderPreview();
+}
+function editDcMed(i, key, val){
+  const m = state.dcMeds[i];
+  if(key==="qty") m.qty = parseFloat(val)||0;
+  else if(key==="days") m.days = parseInt(val,10)||1;
+  else m[key] = val;
+  renderPreview();
+}
+function removeDcMed(i){ state.dcMeds.splice(i,1); renderDcMeds(); renderPreview(); }
+
+function formatMedLine(m, isDc){
+  const group = FREQ_GROUP[m.freq] || "";
+  const label = m.freq === "OD" ? "OD(stat.)" : m.freq;
+  const base = (m.name||"") + " " + (m.qty||0) + (m.unit||"") + " #" + group + " " + label;
+  if(isDc){
+    const days = m.days || 1;
+    return base + "*" + days + "Day" + (days===1 ? "" : "s");
+  }
+  const sameDay = m.start && m.end && toISO(m.start)===toISO(m.end);
+  const dateStr = sameDay ? "(" + fmtDateShort(m.start) + ")" : "(" + fmtDateShort(m.start) + "-" + fmtDateShort(m.end) + ")";
+  return base + "*1Day" + dateStr;
+}
+
+/* ---------------------------------------------------------
+   Final composition
+--------------------------------------------------------- */
+const CLOSING_TEMPLATE = (adm, dc) =>
+`上記患者는 上記 O/S에 發한 上記 C/C症으로 ${fmtDateShort(adm)}-${fmtDateShort(dc)}일까지 本院에서 Adm한 患者로 症狀好轉 中 擔當 主治醫의 同意 下에 自宅으로 退院하니 向後 殘存하는 症狀 好轉을 爲하여 퇴원후 3-6개월 周 2回 以上의 外來 來院을 통해 韓藥, 針, 推拿, 蜂針, 藥針 等의 治療를 받을 豫定입니다. 入院시의 治療 目標에 到達하지 못했더라도 外來治療 및 持續的인 管理로 治療目標에 到達할 수 있습니다. 再發 防止를 위한 持續的 安定과 治療를 要할 것이라 思料됩니다.`;
+
+function visualWidth(s){
+  let w = 0;
+  for(const ch of s){
+    const cp = ch.codePointAt(0);
+    const isWide = (cp>=0x1100&&cp<=0x115F) || (cp>=0x2E80&&cp<=0xA4CF) ||
+      (cp>=0xAC00&&cp<=0xD7A3) || (cp>=0xF900&&cp<=0xFAFF) ||
+      (cp>=0xFF00&&cp<=0xFF60) || (cp>=0xFFE0&&cp<=0xFFE6);
+    w += isWide ? 2 : 1;
+  }
+  return w;
+}
+function padLabel(label, width){
+  width = width || 21;
+  const w = visualWidth(label);
+  if(w >= width) return " " + label + " ";
+  return " " + label + " ".repeat(width - w);
+}
+
+function buildPeSection(){
+  const regions = Object.keys(state.peRegions);
+  const out = [];
+  regions.forEach(region => {
+    const data = state.peRegions[region];
+    out.push("P/E <" + region + " check>");
+    let lastSub = null;
+    data.items.forEach(item => {
+      if(data.hasSub && item.sub !== lastSub){
+        out.push(item.sub === "ROM" ? "ROM" : "Special test");
+        lastSub = item.sub;
+      }
+      out.push(padLabel(item.label) + item.before + " → " + (item.after || item.before));
+    });
+  });
+  return out.join("\n");
+}
+
+function buildSection4(){
+  const lines = [];
+  state.quantOrder.forEach(key => {
+    const obj = key==="ODI" ? state.odi : state.ndi;
+    lines.push(key + ":" + (obj.source || "-") + " → " + (obj.value ? obj.value : "-"));
+  });
+  state.problems.forEach(p => {
+    lines.push("#" + p.num + "." + p.title);
+    const nrsLines = p.lines.filter(l=>l.isNrs);
+    const maxDiff = nrsLines.length ? Math.max(...nrsLines.map(l=>l.before-l.after)) : 0;
+    const blockLabel = nrsLabel(maxDiff);
+    p.lines.forEach(l => {
+      const lbl = l.isNrs ? nrsLabel(l.before-l.after) : blockLabel;
+      lines.push("-" + l.raw + " " + lbl);
+    });
+  });
+  const peText = buildPeSection();
+  if(peText){ lines.push(""); lines.push(peText); }
+  return lines.join("\n");
+}
+
+function buildOutput(){
+  const adm = state.admDate, dc = state.dcDate;
+  const totalDays = (adm && dc) ? totalDaysBetween(adm, dc) : "?";
+  const admS = adm ? fmtDateShort(adm) : "'??.??.??";
+  const dcS = dc ? fmtDateShort(dc) : "'??.??.??";
+
+  const parts = [];
+  parts.push("<Discharge summary>");
+  parts.push("1.H/D " + admS + "-" + dcS + "(" + totalDays + "일간 Adm.)");
+
+  parts.push("2.주진단명\n" + state.dx.map(d => "-" + d.text).join("\n"));
+
+  const impText = state.imp.map(im => {
+    const extra = im.extra ? ", " + im.extra : "";
+    const head = im.title + "(" + im.date + extra + ")";
+    return head + (im.lines.length ? "\n" + im.lines.map(l=>"-"+l).join("\n") : "");
+  }).join("\n");
+  parts.push("3.Imp\n" + impText);
+
+  parts.push("4." + buildSection4());
+
+  const osEl = document.getElementById("osInput");
+  parts.push("5.O/S\n" + (osEl ? osEl.value : ""));
+
+  const lxEl = document.getElementById("labxrayOut");
+  parts.push("6.검사소견\n" + (lxEl ? lxEl.value : ""));
+
+  const checkedTreatments = TREATMENT_ITEMS
+    .map((raw,i) => ({raw,i}))
+    .filter(x => state.treatmentChecked[x.i])
+    .map(x => x.raw.replace(/^#/, "").replace(/\s*\[자보용\]\s*$/, ""));
+  parts.push("7.Treatment(" + admS + "-" + dcS + ")\n" + checkedTreatments.map(t=>"  "+t).join("\n"));
+
+  const medLines = state.meds.filter(m=>m.name).map(m => "  " + formatMedLine(m, false));
+  parts.push("8.Medication(" + admS + "-" + dcS + ")\n" + (medLines.length ? medLines.join("\n") : "  -"));
+
+  const dcMedLines = state.dcMeds.filter(m=>m.name).map(m => "  " + formatMedLine(m, true));
+  parts.push("9.D/C med\n" + (dcMedLines.length ? dcMedLines.join("\n") : "  -"));
+
+  parts.push(CLOSING_TEMPLATE(adm, dc));
+
+  return parts.join("\n\n");
+}
+
+/* ---------------------------------------------------------
+   문서 조합 로직 — 입원기록지 / 초기경과기록지
+--------------------------------------------------------- */
+function buildQuantLines(){
+  // "%" 표기 안 함
+  return quantActiveKeys().map(k => {
+    const label = k === "odi" ? "ODI" : "NDI";
+    const val = state[k].value;
+    return label + " : " + (val === null || val === undefined ? "-" : val);
+  });
+}
+// P/H와 같은 방식(줄바꿈 없이 라벨 뒤 한 칸 띄고 바로, "-" 없이 ","로 나열)이라고 가정 — P/H만 명시적으로 지시받았어요
+function buildPiLine(){
+  const parts = state.pi.map(p => (p.text||"").trim()).filter(Boolean);
+  return parts.length ? parts.join(", ") : "-";
+}
+// S/H 기본 문구: 食慾/消化/大便/小便/汗出/舌/脈/變證은 고정, 月經/睡眠/常用藥/嗜好品/特異事項만 데이터로 교체.
+// 라벨과 값 사이 ":" 없음. 이어지는 줄은 "S/H " 폭(4칸)만큼 들여씀.
+function buildShBlock(){
+  // state.menopause: "유"=폐경 있음, "무"=폐경 없음(아직 월경 중), "남성"=해당없음 → 月經 행 자체를 생략
+  const nightToken = state.sh.nightPain === "유" ? "야간통(+)" : "야간통(-)";
+  const commonMed = (state.sh.med || "").trim() || "-";
+  // 유 선택 시 "(+, 텍스트)", 무 선택 시 "(-)"
+  const smokeTok = state.sh.smoke.status === "유" ? "(+, " + ((state.sh.smoke.detail||"").trim() || "-") + ")" : "(-)";
+  const drinkTok = state.sh.drink.status === "유" ? "(+, " + ((state.sh.drink.detail||"").trim() || "-") + ")" : "(-)";
+  const special = (state.sh.allergy || "").trim() || "-";
+  const lines = [
+    "食慾 보통, 1BT*3/day",
+    "消化 보통, 중완압통(-)",
+    "大便 정상성상, 1회/일",
+    "小便 정상성상, 6-7회/일"
+  ];
+  if(state.menopause === "유") lines.push("月經 폐경(+)");
+  else if(state.menopause === "무") lines.push("月經 폐경(-)");
+  // "남성"이면 月經 행을 아예 넣지 않음
+  lines.push(
+    "睡眠 5-6시간, " + nightToken,
+    "汗出 보통",
+    "常用藥 " + commonMed,
+    "嗜好品 흡연" + smokeTok + " 음주" + drinkTok,
+    "特異事項 " + special,
+    "舌 微厚",
+    "脈 緩",
+    "變證 氣滯瘀血"
+  );
+  return lines.map((l,i) => i===0 ? l : "    " + l).join("\n");
+}
+// O) 섹션의 C/C별 한글 상세 — buildCcLines()와 동일한 순번/제외 규칙(NRS없으면 빼)을 따름.
+// includeTreatmentNoise=true면(초기경과기록지용) 각 블록 끝에 고정 문구 한 줄을 덧붙임.
+function buildCcDetailBlocks(){
+  let num = 0;
+  const blocks = [];
+  state.cc.order.forEach(id => {
+    if(id.indexOf("custom-") === 0){
+      const b = state.cc.blocks[id];
+      if(!b || !b.text.trim() || !b.nrs) return;
+      num++;
+      const header = "#" + num + ". " + b.text.trim();
+      const descText = (b.desc || "").trim() || b.text.trim();
+      const lines = ["-" + descText + " (NRS " + b.nrs + ")", "-" + factorLineText(b)];
+      blocks.push(header + "\n" + lines.join("\n"));
+      return;
+    }
+    const t = ccTypeByKey(id); const b = state.cc.blocks[id];
+    if(!t || !b) return;
+    if(b.kind === "primary"){
+      const header = primaryLineText(t, b, num+1);
+      if(!header) return;
+      num++;
+      const lines = [];
+      b.rows.forEach(row => {
+        if(!row.regions.length) return;
+        lines.push("-" + t.label + " " + row.regions.join("/") + (row.side ? " " + row.side : "") + " (NRS " + b.nrs + ")");
+      });
+      b.rad.forEach(r => {
+        if(!r.nrs) return;
+        const parts = [];
+        if(r.painType.length) parts.push(r.painType.join("/"));
+        if(r.side) parts.push(r.side);
+        if(r.region.length) parts.push(r.region.join("/"));
+        lines.push("-방사통 " + parts.join(" ") + " (NRS " + r.nrs + ")");
+      });
+      lines.push("-" + factorLineText(b));
+      blocks.push(header + "\n" + lines.join("\n"));
+    } else {
+      const header = jointLineText(t, b, num+1);
+      if(!header) return;
+      num++;
+      const bilateral = b.side === "양측";
+      const nrsText = bilateral ? "NRS 우:" + b.nrsR + ", 좌:" + b.nrsL : "NRS " + b.nrs;
+      const lines = [
+        "-" + (b.side ? b.side + " " : "") + t.label + " " + b.painType.join("/") + " (" + nrsText + ")",
+        "-" + factorLineText(b)
+      ];
+      blocks.push(header + "\n" + lines.join("\n"));
+    }
+  });
+  return blocks;
+}
+// P/E 항목 하나의 값 문자열을 다시 조립(atom 편집값 반영)
+function peValueText(item){
+  let s = item.parsed.parts[0] || "";
+  item.parsed.atoms.forEach((atom, ai) => {
+    s += (atom.type === "num" ? String(atom.value) + (atom.suffix||"") : atom.value) + (item.parsed.parts[ai+1] || "");
+  });
+  return s;
+}
+// P/E 항목 한 줄 조립: 라벨 앞에 띄어쓰기 1칸, 값은 22번째 칸부터 시작하도록 정렬.
+// (고정폭 폰트로 옮겨붙일 걸 감안해서 라벨 길이에 따라 중간 띄어쓰기 개수를 다르게 계산함)
+// 단, 라벨이 이미 ":"로 끝나는 서술형 항목(Sensory이상:, NIC: 등)은 정렬 대상이 아니라 띄어쓰기 1칸만 둠.
+const PE_VALUE_COL = 22;
+function peLabelValueLine(label, value){
+  if(/:$/.test(label)) return " " + label + " " + value;
+  const rawGap = PE_VALUE_COL - 1 - label.length;
+  const gap = rawGap < 0 ? 1 : rawGap;
+  return " " + label + " ".repeat(gap) + value;
+}
+// filterFn이 있으면(초기경과기록지) 그 조건을 만족하는 항목만 남김. 남는 항목이 없는 부위는 통째로 생략.
+function peRegionLines(region, filterFn){
+  const block = state.pe.blocks[region];
+  if(!block) return [];
+  if(block.hasSub){
+    const rom = block.items.filter(it => it.sub === "ROM" && (!filterFn || filterFn(it)));
+    const special = block.items.filter(it => it.sub === "SPECIAL" && (!filterFn || filterFn(it)));
+    if(!rom.length && !special.length) return [];
+    const lines = ["P/E <" + region + " check>"];
+    if(rom.length){ lines.push("ROM"); rom.forEach(it => lines.push(peLabelValueLine(it.label, peValueText(it)))); }
+    if(special.length){ lines.push("Special test"); special.forEach(it => lines.push(peLabelValueLine(it.label, peValueText(it)))); }
+    return lines;
+  }
+  const items = block.items.filter(it => !filterFn || filterFn(it));
+  if(!items.length) return [];
+  return ["P/E <" + region + " check>"].concat(items.map(it => peLabelValueLine(it.label, peValueText(it))));
+}
+function buildPeSectionText(filterFn){
+  const regions = peActiveRegions();
+  let out = [];
+  regions.forEach(r => { out = out.concat(peRegionLines(r, filterFn)); });
+  return out.join("\n");
+}
+// 입원기록지 A) 자리: 첫 항목은 "추정진단-", 나머지는 "-" — 줄바꿈 없이 바로 이어붙임
+function buildDxLines(){
+  return state.dxSelected.map((d,i) => (i===0 ? "추정진단-" : "-") + d.name + "(" + d.code + ")");
+}
+// 초기경과기록지 A) 자리: "추정진단" 표시 없이 전부 "-" 접두 — A)에 줄바꿈 없이 바로 이어붙임
+function buildDxLinesPlain(){
+  return state.dxSelected.map(d => "-" + d.name + "(" + d.code + ")");
+}
+function buildImagingText(){
+  if(state.imagingSkip) return "[영상검사 미진행]";
+  return state.imaging.length ? state.imaging.map(imagingEntryText).join("\n") : "-";
+}
+// O) 섹션 본문 — NDI/ODI가 C/C 상세보다 먼저 오고, 그 사이 애매한 빈 줄이 전혀 없도록 한 줄씩만 이어붙임.
+// "O)"/"S)" 등 마커 자체는 호출부에서 이 문자열 맨 앞에 그대로 붙임(줄바꿈 없이).
+// O) 섹션을 "P/E 앞까지"(beforePe)와 "P/E부터 끝까지"(afterPe)로 나눠서 반환.
+// 입원기록지의 반쪽 복사 기능(영상검사까지 / P/E 이하)에 그대로 쓰임.
+function buildOSectionParts(includeTreatmentNoise, peFilter){
+  let lines = [];
+  lines = lines.concat(buildQuantLines());
+  const ccBlocks = buildCcDetailBlocks();
+  ccBlocks.forEach(block => {
+    lines = lines.concat(block.split("\n"));
+  });
+  // "침치료 이후 시술부위 감염소견 별무"는 C/C 블록마다가 아니라 맨 마지막에 한 번만
+  if(includeTreatmentNoise && ccBlocks.length) lines.push("-" + NOISE_LINES[0]);
+  const imgText = buildImagingText();
+  if(imgText && imgText !== "-"){
+    lines.push(""); // 진단검사 위로 줄바꿈
+    lines = lines.concat(imgText.split("\n"));
+    lines.push(""); // 진단검사 아래로 줄바꿈
+  }
+  const peText = buildPeSectionText(peFilter);
+  return { beforePe: lines.join("\n"), afterPe: peText };
+}
+function buildOSectionLines(includeTreatmentNoise, peFilter){
+  const { beforePe, afterPe } = buildOSectionParts(includeTreatmentNoise, peFilter);
+  return afterPe ? beforePe + "\n" + afterPe : beforePe;
+}
+
+// part1 = 맨 앞부터 O) 섹션의 영상검사까지, part2 = P/E부터 끝(추정진단·마무리 문단·주의사항)까지.
+// 5000바이트 넘을 때 두 번에 나눠 복사하는 기능에 씀 — 합치면 buildAdmissionNote()와 동일한 문서.
+function buildAdmissionNoteParts(){
+  const ccTop = buildCcLines();
+  const { beforePe, afterPe } = buildOSectionParts(false, null);
+  const dxLines = buildDxLines();
+  const period = state.os.some(c => c.ta) ? "2주" : "3~4주";
+
+  // [※] "입원 기간 평균 2주"는 원문 예시가 TA(교통사고) 케이스였어서 "2주"로 적혀 있었어요.
+  // 이전에 확인된 규칙(TA면 2주, 아니면 3~4주)이 계속 유효하다고 보고 그대로 동적으로 넣었어요 — 틀리면 알려주세요.
+  const closingLines = [
+    "-입원 기간 평균 " + period + " 소요 됩니다.",
+    "-심전도, 흉부 X-ray, 소변 검사, 혈액 검사 등 입원시 필요한 검사는 입원 당일 또는 익일 진행 하도록 합니다.",
+    "-입원 기간 처음 1주일간은 통증이 증가할 수 있습니다.",
+    "-환자의 증상 및 상태에 따라 의료진의 판단 하에 양방치료를 병행 할 수 있습니다.",
+    "-수술 적응증에 해당할 경우 반드시 수술을 하여 이차적인 신경학적 손상을 방지 해야 합니다."
+  ];
+  // 약물 치료 미진행 체크 시 이 줄 자체를 뺌
+  if(!state.medSkip) closingLines.push("-약물 치료는 " + (buildMedSimpleText() || "-") + "로 복용을 하게 됩니다.");
+  closingLines.push(
+    "-침 치료는 일반경혈침자술, 중요경혈침자술(" + (acupointLockedRegion() || "-") + ")로 혈 자리는 " + acupointPointsSpaced() + " 위주로 치료합니다.",
+    "-입원 기간 및 퇴원 후 2~3달간은 좌위 시간을 조절 해야 합니다.",
+    "-입원 이후 주치의의 판단 하에 근력 강화를 위한 운동 치료를 병행 할 수 있습니다.",
+    "-잦은 외출이나 외박은 강제 퇴원의 사유가 될 수 있습니다.",
+    "-보행 시간은 한번에 20분 이내로 조절해야 합니다.",
+    "-호전도가 빠를 경우 입원 기간이 평균보다 단축 될 수 있습니다.",
+    "-의료진의 치료 및 관리에 충실히 임할 수록 단기간에 효과를 내어 향후 이어질 외래 치료가 수월하게 진행할 수 있습니다.",
+    "-통증지수(NRS)가 반으로 떨어지는 것 또는 의료진의 판단으로 일상생활 복귀가 가능하다고 평가되는 시점에 도달하는것을 입원치료의 목표로 합니다.  다만 환자의 증상 및 상태에 따라 치료목표가 변경될 수 있습니다."
+  );
+  const cautionLines = [
+    "-입원치료 기간 동안 절대로 무거운 것을 들지 마십시오.",
+    "-입원치료는 안정 및 집중적 치료를 위함이므로 입원기간 동안 잦은 외출은 삼가하여 주십시오",
+    "-입원치료 기간 안 장시간의 와위 및 보행은 통증을 더 악화시킬 수 있으므로 의료진의 지시에 따라 적절하게 조절해 주십시오",
+    "-필요시 뜸 치료는 복부 중완혈 위주로 진행하며, 약간의 발적은 나타날 수 있습니다.",
+    "-환자 개인의 피부상태에 따라 화상 및 수포등이 나타날 수 있으니 각별한 주의를 요합니다.",
+    "-뜸 시술 시 절대로 의료진의 지시에 따라야 하며 임의로 시술 시간을 늘려서는 안됩니다."
+  ];
+
+  const part1Lines = [
+    "<Admission Note>",
+    state.admTime || "-",
+    "",
+    "C/C " + (ccTop.length ? ccTop.join("\n") : "-"),
+    "",
+    "O/S " + buildOsSection(false),
+    "",
+    "P/H " + buildPhLine(),
+    "",
+    "F/H " + buildFhLine(),
+    "",
+    "S/H " + buildShBlock(),
+    "",
+    "P/I " + buildPiLine(),
+    "",
+    "O)" + beforePe
+  ];
+  const part2Lines = [
+    afterPe,
+    "",
+    dxLines.length ? dxLines.join("\n") : "추정진단-",
+    "",
+    closingLines.join("\n"),
+    "",
+    "▣ 주의사항",
+    cautionLines.join("\n")
+  ];
+  return { part1: part1Lines.join("\n"), part2: part2Lines.join("\n") };
+}
+function buildAdmissionNote(){
+  const { part1, part2 } = buildAdmissionNoteParts();
+  return part1 + "\n" + part2;
+}
+
+function buildProgressNote(){
+  const oBody = buildOSectionLines(true, peItemKeptInProgressNote);
+  const dxLines = buildDxLinesPlain();
+  const hasTa = state.os.some(c => c.ta);
+  const medText = buildMedSimpleText();
+  // TA(교통사고) 케이스는 실제 약물명이 있어도 항상 "-"로 표기
+  const medLine = hasTa ? "-" : (medText ? (medText + "[탕약]") : "-");
+  const acu = buildAcupointLine();
+  const pLines = [
+    "일반경혈침자술" + (acu ? ", " + acu : ""),
+    "  압통점 or 근육 치료 : " + pressureMuscleLine(),
+    "  약침치료 : " + yakchimRegionLine(),
+    "  약물치료 : " + medLine
+  ];
+
+  const lines = [
+    state.admTime || "-",
+    "S)" + ((state.schart||"").trim() || "-"),
+    "",
+    "O)" + oBody,
+    "",
+    "A)" + (dxLines.length ? dxLines.join("\n") : "-"),
+    "",
+    "P)" + pLines.join("\n")
+  ];
+  return lines.join("\n");
+}
+function renderPreview(){
+  document.getElementById("previewTextAdm").textContent = buildAdmissionNote();
+  document.getElementById("previewTextProg").textContent = buildProgressNote();
+  renderAdmCopyButtons();
+}
+
+/* 우측 미리보기 카드: 입원기록지/초기경과기록지 탭 전환 */
+function setPreviewTab(tab){
+  document.querySelectorAll(".preview-tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-ptab") === tab);
+  });
+  document.querySelectorAll(".preview-tab-panel").forEach(panel => {
+    panel.style.display = panel.getAttribute("data-ptab-panel") === tab ? "flex" : "none";
+  });
+}
+
+// 입원기록지가 UTF-8 기준 5000바이트를 넘으면 영상검사까지/P·E 이하로 나눠 복사할 수 있도록
+// 복사 버튼 영역을 매번 다시 그림 (버튼 1개 또는 2개).
+function renderAdmCopyButtons(){
+  const wrap = document.getElementById("admCopyBtns");
+  if(!wrap) return;
+  const fullText = buildAdmissionNote();
+  const byteLen = new TextEncoder().encode(fullText).length;
+  if(byteLen <= 5000){
+    wrap.innerHTML = '<button class="primary-btn" type="button" id="copyBtnAdm" onclick="copyPreview(\'previewTextAdm\', \'copyBtnAdm\')">복사하기</button>';
+  } else {
+    wrap.innerHTML =
+      '<button class="primary-btn" type="button" id="copyBtnAdm1" onclick="copyAdmPart(1)">복사하기 (1/2 · 영상검사까지)</button>' +
+      '<button class="primary-btn" type="button" id="copyBtnAdm2" onclick="copyAdmPart(2)">복사하기 (2/2 · P/E~)</button>';
+  }
+}
+function copyAdmPart(n){
+  const { part1, part2 } = buildAdmissionNoteParts();
+  const text = n === 1 ? part1 : part2;
+  copyTextToClipboard(text, "copyBtnAdm" + n);
+}
+
+function copyTextToClipboard(text, btnId){
+  const btn = document.getElementById(btnId);
+  const done = () => { if(btn){ btn.dataset.orig = btn.dataset.orig || btn.textContent; btn.textContent = "복사됨"; setTimeout(()=>{btn.textContent = btn.dataset.orig;}, 1500); } };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+function copyPreview(sourceId, btnId){
+  const text = document.getElementById(sourceId).textContent;
+  copyTextToClipboard(text, btnId);
+}
+function fallbackCopy(text, done){
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  document.body.removeChild(ta);
+  done();
+}
+
+/* ---------------------------------------------------------
+   Init
+--------------------------------------------------------- */
+renderCcToggleGrid();
+renderCcActiveList();
+renderCcPreview();
+renderOs();
+renderPh();
+renderFh();
+renderMenopause();
+renderNightPain();
+renderSmoke();
+renderDrink();
+renderPi();
+renderQuant();
+renderImagingSelect();
+renderImagingList();
+renderPe();
+renderDxSelectedList();
+renderMedSimpleList();
+renderAcupoint();
+renderPreview();
+
+/* ---------------------------------------------------------
+   Home / topbar
+--------------------------------------------------------- */
+function goHome(){
+  var w = null;
+  try {
+    if (window.opener && !window.opener.closed) w = window.open("", "JS_LANDING");
+  } catch (e) { w = null; }
+  if (w) { try { w.focus(); } catch (e) {} }
+  else { alert("홈 탭을 찾을 수 없습니다. 브라우저 상단에서 landing 탭을 직접 눌러 주세요."); }
+}
+function setupStickyTopbar(){
+  var bar = document.querySelector(".topbar");
+  if (!bar) return;
+  function sync(){ document.documentElement.style.setProperty("--topbar-h", bar.offsetHeight + "px"); }
+  sync();
+  window.addEventListener("resize", sync);
+  if (window.ResizeObserver) new ResizeObserver(sync).observe(bar);
+}
+document.getElementById("homeBtn").addEventListener("click", goHome);
+setupStickyTopbar();
+</script>

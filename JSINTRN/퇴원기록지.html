@@ -1,0 +1,1511 @@
+<title>퇴원기록지 생성기</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="common.css">
+<style>
+
+  button { font-family: inherit; }
+  input, select, textarea { font-family: inherit; color: var(--ink); }
+
+  .primary-btn, .line-btn, .row-del-btn {
+    cursor: pointer;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 13.5px;
+    padding: 9px 14px;
+    transition: background .15s ease, border-color .15s ease, color .15s ease, transform .05s ease;
+  }
+
+  .primary-btn {
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    color: #FBFDFC;
+  }
+  .primary-btn:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+  .primary-btn:active { transform: translateY(1px); }
+  .line-btn {
+    background: transparent;
+    border: 1px dashed var(--border);
+    color: var(--accent-strong);
+    font-size: 13px;
+    padding: 7px 12px;
+  }
+  .line-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .row-del-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--ink-faint);
+    padding: 6px 8px;
+    font-size: 12.5px;
+  }
+  .row-del-btn:hover { color: var(--danger-ink); background: var(--danger-bg); border-color: var(--danger-border); }
+
+  .input-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .step-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .step-num {
+    flex: none;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .step-titles { flex: 1; min-width: 0; }
+  .step-eyebrow {
+    font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--ink-faint); margin: 0 0 2px;
+  }
+  .step-title { font-size: 15.5px; font-weight: 700; color: var(--ink); font-family: "Noto Sans KR", sans-serif; }
+  .step-status {
+    flex: none;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-faint);
+    white-space: nowrap;
+  }
+  .step-status.done { background: var(--accent-soft); color: var(--accent-strong); }
+  .chevron { flex: none; color: var(--ink-faint); transition: transform .15s ease; font-size: 12px; }
+  .step.open .chevron { transform: rotate(90deg); }
+  .step-body { padding: 0 18px 18px; display: none; }
+  .step.open .step-body { display: block; }
+
+  .field-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin: 14px 0 6px;
+  }
+  .field-label:first-child { margin-top: 0; }
+  .hint { font-size: 12px; color: var(--ink-faint); margin: 4px 0 0; }
+
+  textarea, input[type="text"], input[type="number"], input[type="date"], select {
+    width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 13.5px;
+    color: var(--ink);
+  }
+  textarea { resize: vertical; min-height: 96px; line-height: 1.5; }
+  textarea.mono { font-family: "Nanum Gothic Coding", ui-monospace, monospace; font-size: 12.5px; }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+  .confirm-box {
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .confirm-box p { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+  .confirm-actions { display: flex; gap: 8px; }
+  .confirm-actions button { flex: 1; }
+  .confirm-actions .no-btn { background: var(--surface); border: 1px solid var(--border); color: var(--ink-soft); }
+  .confirm-actions .yes-btn { background: var(--accent); border: 1px solid var(--accent); color: #fff; }
+  .confirm-box.answered-yes { border-color: var(--accent); background: var(--accent-soft); }
+
+  .taglist { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .tagline-row {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .tagline-row .grp { flex: none; font-size: 10.5px; font-weight: 700; color: var(--accent-strong); background: var(--accent-soft); border-radius: 5px; padding: 2px 6px; }
+  .tagline-row input { border: none; background: transparent; padding: 2px 0; }
+  .tagline-row.warn { border-color: var(--warn-border); background: var(--warn-bg); }
+  .tagline-row.warn .grp { color: var(--warn-ink); background: transparent; border: 1px solid var(--warn-border); }
+
+  .warn-note {
+    margin-top: 10px; font-size: 12.5px; color: var(--warn-ink);
+    background: var(--warn-bg); border: 1px solid var(--warn-border);
+    border-radius: 8px; padding: 8px 10px;
+  }
+
+  .region-block { border-top: 1px dashed var(--border); padding-top: 12px; margin-top: 14px; }
+  .region-block:first-of-type { border-top: none; margin-top: 8px; padding-top: 0; }
+  .region-title { font-size: 13px; font-weight: 700; color: var(--accent-strong); margin-bottom: 8px; }
+  .pe-sub { font-size: 11px; font-weight: 700; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .04em; margin: 8px 0 4px; }
+  .pe-row {
+    display: grid;
+    grid-template-columns: minmax(0,1.4fr) 90px 16px 110px;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 0;
+  }
+  .pe-row .pe-label { font-size: 12.5px; color: var(--ink-soft); }
+  .pe-row .arrow { text-align: center; color: var(--ink-faint); font-size: 12px; }
+  .pe-row input { padding: 6px 8px; font-size: 12.5px; }
+  .pe-row.locked .pe-fixed { font-size: 12.5px; color: var(--ink-faint); background: transparent; border-color: transparent; padding: 6px 0; }
+  .pe-row.tracked { background: var(--accent-soft); border-radius: 6px; }
+  .pe-row.tracked .pe-label { color: var(--ink); font-weight: 500; }
+
+  .nrs-block { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: var(--surface-2); }
+  .nrs-block h4 { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+  .nrs-line { font-size: 12.5px; color: var(--ink-soft); margin: 3px 0; }
+  .nrs-badge { display:inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); margin-left: 6px; }
+
+  .checkgrid { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .check-item { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: 13px; }
+  .check-item input { width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+
+  .med-row {
+    display: grid;
+    grid-template-columns: 1.4fr 70px 80px 1.1fr 1fr 1fr 28px;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .med-row.dc { grid-template-columns: 1.4fr 70px 80px 1.1fr 90px 28px; }
+  .med-row-labels {
+    display: grid;
+    grid-template-columns: 1.4fr 70px 80px 1.1fr 1fr 1fr 28px;
+    gap: 6px;
+    font-size: 10.5px; color: var(--ink-faint); font-weight: 700; margin-bottom: 4px;
+  }
+  .med-row-labels.dc { grid-template-columns: 1.4fr 70px 80px 1.1fr 90px 28px; }
+  @media (max-width: 700px) {
+    .med-row, .med-row-labels, .med-row.dc, .med-row-labels.dc { grid-template-columns: 1fr; }
+  }
+
+  .datepair { display: flex; gap: 8px; align-items: center; }
+  .datepair input { flex: 1; }
+
+  .preview-col { position: sticky; top: calc(var(--topbar-h, 100px) + 16px); }
+  .preview-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    max-height: calc(100vh - 40px);
+  }
+  .preview-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap;
+    padding: 16px 18px; border-bottom: 1px solid var(--border);
+    flex: none;
+  }
+  .preview-head h2 { font-size: 14.5px; font-weight: 700; }
+  .preview-meta { font-size: 11.5px; color: var(--ink-faint); margin-top: 2px; }
+  .preview-body { padding: 18px; overflow: auto; }
+  .preview-text {
+    font-family: "Nanum Gothic Coding", ui-monospace, "SFMono-Regular", monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--ink);
+    margin: 0;
+  }
+  .preview-empty { color: var(--ink-faint); font-size: 13px; }
+
+  .footer-note { margin-top: 22px; font-size: 12px; color: var(--ink-faint); text-align: center; }
+</style>
+
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">📋</span>
+      <div>
+        <h1>퇴원기록지 생성기</h1>
+        <p class="tagline">퇴원 날짜 경과기록지와 기초 자료를 넣으면, 정해둔 규칙대로 퇴원기록지를 조합해드려요. 모든 처리는 이 브라우저 안에서만 이뤄지고 서버로 전송되지 않아요.</p>
+      </div>
+    </div>
+    <button id="homeBtn" class="ghost-btn" type="button">홈</button>
+  </header>
+
+  <main class="workspace">
+    <section class="input-col" id="inputCol">
+
+      <!-- STEP 1: 경과기록지 -->
+      <div class="step open" data-step="note">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">1</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">경과기록지 붙여넣기</p>
+            <p class="step-title">퇴원 날짜의 경과기록지</p>
+          </div>
+          <span class="step-status" id="status-note">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <label class="field-label" for="noteInput">경과기록지 전문을 그대로 붙여넣으세요 (S/O/A/P 형식)</label>
+          <textarea id="noteInput" class="mono" placeholder="S)...&#10;O)...&#10;A)...&#10;P)..." rows="10"></textarea>
+          <div class="btn-row">
+            <button class="primary-btn" type="button" onclick="parseNoteClicked()">경과기록지 분석하기</button>
+          </div>
+          <p class="hint" id="noteParseSummary"></p>
+        </div>
+      </div>
+
+      <!-- STEP 2: 입원일/퇴원일 -->
+      <div class="step" data-step="dates">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">2</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">문서 1번 · H/D</p>
+            <p class="step-title">입원일 · 퇴원일</p>
+          </div>
+          <span class="step-status" id="status-dates">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <label class="field-label" for="admRawInput">원본 자료에서 입원일 부분만 붙여넣으세요 (예: "08.08" 다음 줄에 "(20)")</label>
+          <textarea id="admRawInput" class="mono" rows="2" placeholder="입원일 정보를 붙여넣어 주세요" oninput="onAdmRawChanged()"></textarea>
+          <p class="hint">둘째 줄의 "(일수)"는 참고용이라 무시하고, 총 입원일수는 아래 두 날짜로 다시 계산해요.</p>
+          <label class="field-label" for="admDate">입원일 (연도는 현재 연도 기본값, 직접 수정 가능)</label>
+          <input type="date" id="admDate" oninput="onDatesChanged()" />
+          <label class="field-label" for="dcDate">퇴원일 (기본값: 오늘)</label>
+          <input type="date" id="dcDate" oninput="onDatesChanged()" />
+          <p class="hint" id="totalDaysHint"></p>
+        </div>
+      </div>
+
+      <!-- STEP 3: 주진단명 -->
+      <div class="step" data-step="dx">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">3</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">문서 2번</p>
+            <p class="step-title">주진단명</p>
+          </div>
+          <span class="step-status" id="status-dx">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <p class="hint">경과기록지 A) 섹션에서 자동 추출되어 M → S → 기타 → V 순서로 정렬돼요.</p>
+          <div class="taglist" id="dxList"></div>
+          <div class="btn-row">
+            <input type="text" id="dxNewInput" placeholder="추가 상병명 입력" style="flex:1;" />
+            <button class="line-btn" type="button" onclick="addDx()">+ 추가</button>
+          </div>
+          <div class="confirm-box" id="dxConfirmBox">
+            <p>추가로 입력된 상병명을 확인했나요?</p>
+            <div class="confirm-actions">
+              <button type="button" class="yes-btn" onclick="setDxConfirm(true)">예, 확인했어요</button>
+              <button type="button" class="no-btn" onclick="setDxConfirm(false)">아니요, 더 입력할게요</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 5: Imp -->
+      <div class="step" data-step="imp">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">4</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">문서 3번</p>
+            <p class="step-title">Imp (영상검사 소견)</p>
+          </div>
+          <span class="step-status" id="status-imp">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <p class="hint">경과기록지 O)의 영상검사 소견에서 자동 추출되어 검사일 내림차순으로 정렬돼요. 외부검사 표기("외부, 병원명")는 정렬 시 무시돼요.</p>
+          <div id="impList"></div>
+          <div class="btn-row">
+            <button class="line-btn" type="button" onclick="addImp()">+ 검사 추가</button>
+          </div>
+          <div class="confirm-box" id="impConfirmBox">
+            <p>가장 최신의 영상기록을 확인하셨나요?</p>
+            <div class="confirm-actions">
+              <button type="button" class="yes-btn" onclick="setImpConfirm(true)">예, 확인했어요</button>
+              <button type="button" class="no-btn" onclick="setImpConfirm(false)">아니요, 더 입력할게요</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 5: 4번 항목 -->
+      <div class="step" data-step="section4">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">5</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">문서 4번</p>
+            <p class="step-title">지수 · 증상변화(NRS) · 이학적검사(P/E)</p>
+          </div>
+          <span class="step-status" id="status-section4">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <label class="field-label">NDI / ODI — 퇴원시 재측정 값 (재측정 안 했으면 비워두면 "-"로 표기)</label>
+          <div id="quantList"></div>
+
+          <label class="field-label">문제목록 (#1~) — NRS 호전도는 자동으로 계산돼요</label>
+          <div id="nrsList"></div>
+
+          <label class="field-label">이학적 검사 (P/E) — 색칠된 항목만 경과기록지에 있던 항목이라 퇴원 전 측정값 입력이 필요해요. 나머지는 정상 유지로 자동 기입돼요.</label>
+          <div id="peList"></div>
+        </div>
+      </div>
+
+      <!-- STEP 6: O/S -->
+      <div class="step" data-step="os">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">6</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">문서 5번</p>
+            <p class="step-title">O/S (발병 경위)</p>
+          </div>
+          <span class="step-status" id="status-os">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <label class="field-label" for="osInput">원본 자료에서 O/S 부분만 그대로 붙여넣으세요</label>
+          <textarea id="osInput" rows="3" oninput="onOsChanged()"></textarea>
+        </div>
+      </div>
+
+      <!-- STEP 7: 검사소견 -->
+      <div class="step" data-step="labxray">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">7</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">문서 6번</p>
+            <p class="step-title">검사소견 (Lab / X-ray)</p>
+          </div>
+          <span class="step-status" id="status-labxray">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <label class="field-label" for="labxrayRaw">원본 자료에서 검사소견(Lab/X-ray) 부분만 그대로 붙여넣으세요</label>
+          <textarea id="labxrayRaw" class="mono" rows="6" oninput="onLabXrayRawChanged()"></textarea>
+          <label class="field-label" for="labxrayOut">자동 조합 결과 — 필요하면 직접 수정하세요</label>
+          <textarea id="labxrayOut" class="mono" rows="6" oninput="renderPreview()"></textarea>
+        </div>
+      </div>
+
+      <!-- STEP 8: Treatment -->
+      <div class="step" data-step="treatment">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">8</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">문서 7번</p>
+            <p class="step-title">Treatment</p>
+          </div>
+          <span class="step-status" id="status-treatment">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <div class="checkgrid" id="treatmentList"></div>
+        </div>
+      </div>
+
+      <!-- STEP 9: Medication -->
+      <div class="step" data-step="medication">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">9</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">문서 8번</p>
+            <p class="step-title">Medication (입원중 투약)</p>
+          </div>
+          <span class="step-status" id="status-medication">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <div class="med-row-labels">
+            <div>약명</div><div>숫자</div><div>단위</div><div>복용방법</div><div>시작일</div><div>종료일</div><div></div>
+          </div>
+          <div id="medList"></div>
+          <div class="btn-row">
+            <button class="line-btn" type="button" onclick="addMed()">+ 투약 추가</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 10: D/C med -->
+      <div class="step" data-step="dcmed">
+        <div class="step-head" onclick="toggleStep(this)">
+          <span class="step-num">10</span>
+          <div class="step-titles">
+            <p class="step-eyebrow">문서 9번</p>
+            <p class="step-title">D/C med (퇴원 처방)</p>
+          </div>
+          <span class="step-status" id="status-dcmed">대기중</span>
+          <span class="chevron">▶</span>
+        </div>
+        <div class="step-body">
+          <div class="med-row-labels dc">
+            <div>약명</div><div>숫자</div><div>단위</div><div>복용방법</div><div>복용일수</div><div></div>
+          </div>
+          <div id="dcMedList"></div>
+          <div class="btn-row">
+            <button class="line-btn" type="button" onclick="addDcMed()">+ 처방 추가</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <aside class="preview-col">
+      <div class="preview-card">
+        <div class="preview-head">
+          <div>
+            <h2>퇴원기록지 미리보기</h2>
+            <p class="preview-meta" id="previewMeta">입력하는 대로 실시간으로 갱신돼요</p>
+          </div>
+          <div class="btn-row" id="copyBtns" style="margin-top:0; justify-content:flex-end;"></div>
+        </div>
+        <div class="preview-body">
+          <pre class="preview-text" id="previewText">경과기록지를 입력하면 여기에 결과가 표시돼요.</pre>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <p class="footer-note">이 도구는 입력하신 내용을 서버로 전송하지 않고 브라우저 안에서만 처리해요. 새로고침하면 내용이 사라져요.</p>
+</div>
+
+<script>
+"use strict";
+
+/* ---------------------------------------------------------
+   Templates & constants
+--------------------------------------------------------- */
+
+const PE_TEMPLATE = {
+  "L-SPINE": { hasSub:true, keywords:["lbp","요추","허리","lumbar","low back"], items:[
+    {label:"Flexion", value:"90", sub:"ROM"},
+    {label:"Extension", value:"20", sub:"ROM"},
+    {label:"Lat. bending", value:"30/30", sub:"ROM"},
+    {label:"Rotation", value:"45/45", sub:"ROM"},
+    {label:"SLR", value:"80/80", sub:"SPECIAL"},
+    {label:"Bragard", value:"-/-", sub:"SPECIAL"},
+    {label:"Laseque", value:"-/-", sub:"SPECIAL"},
+    {label:"Peyton", value:"-", sub:"SPECIAL"},
+    {label:"Milgram", value:"15'", sub:"SPECIAL"},
+    {label:"KCCT", value:"-/-", sub:"SPECIAL"},
+    {label:"Patrick", value:"-/-", sub:"SPECIAL"},
+    {label:"Dorsiflexion", value:"++/++", sub:"SPECIAL"},
+    {label:"Plantaflexion", value:"++/++", sub:"SPECIAL"},
+    {label:"Big toe extension", value:"++/++", sub:"SPECIAL"},
+    {label:"DTR: (patellar, achilles)", value:"(++/++, ++/++)", sub:"SPECIAL"},
+    {label:"Sensory이상:", value:"(-)", sub:"SPECIAL"},
+    {label:"NIC:", value:"(-)", sub:"SPECIAL"}
+  ]},
+  "C-SPINE": { hasSub:true, keywords:["neck","경추","목","cervical"], items:[
+    {label:"Flexion", value:"45", sub:"ROM"},
+    {label:"Extension", value:"45", sub:"ROM"},
+    {label:"Lat. bending", value:"45/45", sub:"ROM"},
+    {label:"Rotation", value:"90/90", sub:"ROM"},
+    {label:"Compression", value:"-", sub:"SPECIAL"},
+    {label:"Distraction", value:"-", sub:"SPECIAL"},
+    {label:"Valsalva", value:"-", sub:"SPECIAL"},
+    {label:"Spurling", value:"-/-", sub:"SPECIAL"},
+    {label:"Adson's", value:"-/-", sub:"SPECIAL"},
+    {label:"Swallowing", value:"-", sub:"SPECIAL"},
+    {label:"DTR:(biceps, triceps)", value:"(++/++, ++/++)", sub:"SPECIAL"},
+    {label:"Sensory이상:", value:"(-)", sub:"SPECIAL"}
+  ]},
+  "SHOULDER": { hasSub:true, keywords:["shoulder","어깨","견관절"], items:[
+    {label:"Flexion", value:"170/170", sub:"ROM"},
+    {label:"Extension", value:"45/45", sub:"ROM"},
+    {label:"Abduction", value:"170/170", sub:"ROM"},
+    {label:"Adduction", value:"45/45", sub:"ROM"},
+    {label:"In. Rotation", value:"80/80", sub:"ROM"},
+    {label:"Ex. Rotation", value:"45/45", sub:"ROM"},
+    {label:"Yergason's test", value:"-/-", sub:"SPECIAL"},
+    {label:"Speed test", value:"-/-", sub:"SPECIAL"},
+    {label:"Drop arm test", value:"-/-", sub:"SPECIAL"},
+    {label:"Adson Maneuver test", value:"-/-", sub:"SPECIAL"},
+    {label:"Dawbarn's test", value:"-/-", sub:"SPECIAL"}
+  ]},
+  "ELBOW": { hasSub:false, keywords:["elbow","팔꿈치","주관절"], items:[
+    {label:"Flexion", value:"150/150"},
+    {label:"Extension", value:"0/0"},
+    {label:"Pronation", value:"90/90"},
+    {label:"Supination", value:"90/90"}
+  ]},
+  "WRIST": { hasSub:false, keywords:["wrist","손목"], items:[
+    {label:"Flexion", value:"80/80"},
+    {label:"Extension", value:"70/70"},
+    {label:"Abduction", value:"30/30"},
+    {label:"Addution", value:"20/20"}
+  ]},
+  "HIP": { hasSub:false, keywords:["hip","고관절","엉덩이"], items:[
+    {label:"Flexion", value:"130/130"},
+    {label:"Extension", value:"15/15"},
+    {label:"Abduction", value:"45/45"},
+    {label:"Addution", value:"25/25"},
+    {label:"In. rotation", value:"45/45"},
+    {label:"Ex. rotation", value:"45/45"}
+  ]},
+  "KNEE": { hasSub:true, keywords:["knee","무릎","슬관절"], items:[
+    {label:"Flexion", value:"140/140", sub:"ROM"},
+    {label:"Extension", value:"0/0", sub:"ROM"},
+    {label:"In. rotation", value:"5/5", sub:"ROM"},
+    {label:"Ex. rotation", value:"5/5", sub:"ROM"},
+    {label:"Stress valgus", value:"-/-", sub:"SPECIAL"},
+    {label:"Stress varus", value:"-/-", sub:"SPECIAL"},
+    {label:"Drawer test", value:"-/-", sub:"SPECIAL"},
+    {label:"Apley compression test", value:"-/-", sub:"SPECIAL"},
+    {label:"Mcmurray's test", value:"-/-", sub:"SPECIAL"}
+  ]},
+  "ANKLE": { hasSub:false, keywords:["ankle","발목","족관절"], items:[
+    {label:"Dorsiflexion", value:"20/20"},
+    {label:"Plantarflexion", value:"45/45"},
+    {label:"Inversion", value:"35/35"},
+    {label:"Eversion", value:"20/20"}
+  ]}
+};
+const REGION_ORDER = ["L-SPINE","C-SPINE","SHOULDER","ELBOW","WRIST","HIP","KNEE","ANKLE"];
+
+const TREATMENT_ITEMS = [
+  "A-Tx.", "경피적외선조사요법", "#침전기자극술", "Nega", "간접구", "약침요법",
+  "#추나요법", "#심부훈증경락약찜요법", "#I.C.T", "#경근간섭저주파요법(ICT) [자보용]",
+  "#단순운동치료", "#도수치료", "#체외충격파", "#도인운동요법(MSAT)", "#신장분사요법"
+];
+
+const FREQ_OPTIONS = ["qDAC","BIDAC","qDPC","qIDPC","BIDPC","BIDPC2","BIDPC3","BIDPC4","BIDPC5","OD","SPC","MPC","TIDPC","HS"];
+const FREQ_GROUP = {
+  qDAC:1, qDPC:1, qIDPC:1, SPC:1, MPC:1, HS:1, OD:1,
+  BIDAC:2, BIDPC:2, BIDPC2:2, BIDPC3:2, BIDPC4:2, BIDPC5:2,
+  TIDPC:3
+};
+const UNIT_OPTIONS = ["첩","포","봉","환"];
+const ROMAN = ["i","ii","iii","iv","v","vi","vii","viii","ix","x","xi","xii"];
+
+// Placeholder markers meaning "not filled in" — shown as "-" instead of the raw marker.
+const BLANK_VALUE_MARKERS = ["##"];
+function normalizeQuantValue(v){
+  return BLANK_VALUE_MARKERS.includes((v||"").trim()) ? "" : v;
+}
+
+// Routine progress-note lines that never belong in the discharge summary.
+const NOISE_LINES = ["침치료 이후 시술부위 감염소견 별무"];
+
+/* ---------------------------------------------------------
+   State
+--------------------------------------------------------- */
+const state = {
+  dx: [],          // {text, code, letter}
+  dxConfirmed: false,
+  imp: [],         // {title, date, extra, lines:[...]}
+  impConfirmed: false,
+  ndi: {source:"", value:""},
+  odi: {source:"", value:""},
+  quantOrder: ["ODI","NDI"], // order determined by problem block order
+  problems: [],    // {num, title, lines:[{raw, isNrs, before, after}], label}
+  peRegions: {},   // region -> {items:[{...template item, tracked:bool, before, after}]}
+  admDate: null,   // Date
+  dcDate: null,    // Date
+  treatmentChecked: {},
+  meds: [],
+  dcMeds: []
+};
+
+/* ---------------------------------------------------------
+   Utilities
+--------------------------------------------------------- */
+function pad2(n){ return String(n).padStart(2,"0"); }
+function fmtDateShort(d){
+  if(!d) return "";
+  return "'" + String(d.getFullYear()).slice(-2) + "." + pad2(d.getMonth()+1) + "." + pad2(d.getDate());
+}
+function fmtDateNoQuote(d){
+  if(!d) return "";
+  return String(d.getFullYear()).slice(-2) + "." + pad2(d.getMonth()+1) + "." + pad2(d.getDate());
+}
+function toISO(d){
+  if(!d) return "";
+  return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate());
+}
+function fromISO(s){
+  if(!s) return null;
+  const [y,m,d] = s.split("-").map(Number);
+  return new Date(y, m-1, d);
+}
+function totalDaysBetween(a,b){
+  if(!a || !b) return null;
+  const ms = new Date(b.getFullYear(),b.getMonth(),b.getDate()) - new Date(a.getFullYear(),a.getMonth(),a.getDate());
+  return Math.round(ms/86400000) + 1;
+}
+function normLabel(s){
+  return (s||"").toLowerCase().replace(/[^a-z0-9가-힣]/g,"");
+}
+function escapeHtml(s){
+  return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function markDone(stepKey, isDone){
+  const el = document.getElementById("status-"+stepKey);
+  if(!el) return;
+  el.textContent = isDone ? "완료" : "대기중";
+  el.classList.toggle("done", !!isDone);
+}
+function toggleStep(headEl){
+  headEl.parentElement.classList.toggle("open");
+}
+function openStep(key){
+  const el = document.querySelector('.step[data-step="'+key+'"]');
+  if(el) el.classList.add("open");
+}
+
+/* ---------------------------------------------------------
+   Progress note parsing
+--------------------------------------------------------- */
+function parseNote(text){
+  // S)/O)/A)/P) markers are sometimes glued to the first content line with no
+  // line break (e.g. "O)NDI : 58" or "A)-기타 명시된..."). Force them onto their
+  // own line so the section marker and its first line both parse correctly.
+  text = text.replace(/^([SOAP])\)/gm, "$1)\n");
+  const lines = text.split(/\r?\n/);
+  let mode = null;
+  let peRegion = null, peSub = null;
+  let activeBlock = null; // {type:'problem'|'imaging', ref}
+  const result = { dx:[], imaging:[], ndi:null, odi:null, problems:[], pe:{} };
+
+  for(const raw of lines){
+    const trimmed = raw.trim();
+    if(!trimmed) continue;
+
+    if(/^S\)/.test(trimmed)){ mode="S"; continue; }
+    if(/^O\)/.test(trimmed)){ mode="O"; peRegion=null; peSub=null; activeBlock=null; continue; }
+    if(/^A\)/.test(trimmed)){ mode="A"; peRegion=null; activeBlock=null; continue; }
+    if(/^P\)/.test(trimmed)){ mode="P"; continue; }
+
+    if(mode==="A"){
+      if(trimmed.startsWith("-")){
+        result.dx.push(trimmed.slice(1).trim());
+      }
+      continue;
+    }
+
+    if(mode==="O"){
+      const peMatch = trimmed.match(/^P\/E\s*<\s*([^>]+?)\s*check\s*>/i);
+      if(peMatch){
+        peRegion = peMatch[1].toUpperCase().replace(/\s+/g,"");
+        peSub = null;
+        activeBlock = null;
+        if(!result.pe[peRegion]) result.pe[peRegion] = [];
+        continue;
+      }
+      if(peRegion){
+        if(/^ROM$/i.test(trimmed)){ peSub="ROM"; continue; }
+        if(/^Special\s*test$/i.test(trimmed)){ peSub="SPECIAL"; continue; }
+        const m = raw.match(/^\s*(.+?)\s{2,}(\S.*)$/);
+        if(m){
+          result.pe[peRegion].push({ label:m[1].trim(), value:m[2].trim(), sub:peSub });
+        }
+        continue;
+      }
+      const ndiM = trimmed.match(/^NDI\s*[:：]\s*(\S+)/i);
+      if(ndiM){ result.ndi = normalizeQuantValue(ndiM[1]); continue; }
+      const odiM = trimmed.match(/^ODI\s*[:：]\s*(\S+)/i);
+      if(odiM){ result.odi = normalizeQuantValue(odiM[1]); continue; }
+
+      const probM = trimmed.match(/^#(\d+)\.(.+)$/);
+      if(probM){
+        const p = { num:probM[1], title:probM[2].trim(), lines:[] };
+        result.problems.push(p);
+        activeBlock = { type:"problem", ref:p };
+        continue;
+      }
+      const imgM = trimmed.match(/^([^\-#].*?)\((\d{2}\.\d{2}\.\d{2})([^)]*)\)\s*$/);
+      if(imgM){
+        const im = { title:imgM[1].trim(), date:imgM[2], extra:(imgM[3]||"").replace(/^[,\s]+/,"").trim(), lines:[] };
+        result.imaging.push(im);
+        activeBlock = { type:"imaging", ref:im };
+        continue;
+      }
+      if(trimmed.startsWith("-") && activeBlock){
+        const content = trimmed.slice(1).trim();
+        if(activeBlock.type === "problem" && NOISE_LINES.includes(content)){
+          continue; // routine note, never shown in the discharge summary
+        }
+        activeBlock.ref.lines.push(content);
+        continue;
+      }
+    }
+  }
+  return result;
+}
+
+function extractNrs(line){
+  const m = line.match(/\(NRS\s*([^)]+)\)/i);
+  if(!m) return null;
+  const nums = m[1].match(/(\d+(?:\.\d+)?)\s*->\s*(\d+(?:\.\d+)?)/);
+  if(!nums) return null;
+  return { before: parseFloat(nums[1]), after: parseFloat(nums[2]) };
+}
+function nrsLabel(diff){
+  if(diff >= 2) return "호전";
+  if(diff === 1) return "미약호전";
+  return "별무호전";
+}
+
+function sortDx(list){
+  const groups = { M:[], S:[], OTHER:[], V:[] };
+  for(const d of list){
+    const m = d.text.match(/\(([A-Za-z])\d+[^)]*\)\s*$/);
+    const letter = m ? m[1].toUpperCase() : "OTHER";
+    if(letter==="M") groups.M.push(d);
+    else if(letter==="S") groups.S.push(d);
+    else if(letter==="V") groups.V.push(d);
+    else groups.OTHER.push(d);
+  }
+  return [...groups.M, ...groups.S, ...groups.OTHER, ...groups.V];
+}
+
+function impDateKey(imp){
+  return imp.date || "00.00.00";
+}
+function sortImp(list){
+  return [...list].sort((a,b) => impDateKey(b).localeCompare(impDateKey(a)));
+}
+function impHasPendingMarker(imp){
+  const text = imp.title + " " + imp.lines.join(" ");
+  return /(판독중|■|●)/.test(text);
+}
+
+/* ---------------------------------------------------------
+   Admission-date raw paste parsing
+--------------------------------------------------------- */
+function parseAdmRaw(raw){
+  const firstLine = (raw || "").split(/\r?\n/)[0].trim();
+  const m = firstLine.match(/^(\d{1,2})\.(\d{1,2})/);
+  if(!m) return null;
+  const year = new Date().getFullYear();
+  return new Date(year, parseInt(m[1],10)-1, parseInt(m[2],10));
+}
+
+/* ---------------------------------------------------------
+   Lab/X-ray free-text parsing
+   Blocks aren't reliably separated by blank lines in real pastes, so a new
+   block starts wherever a line itself looks like "TITLE(YY.MM.DD)".
+--------------------------------------------------------- */
+function parseLabXray(raw){
+  const lines = (raw || "").split(/\r?\n/);
+  const blocks = [];
+  let current = null;
+  // A normal header: "TITLE(YY.MM.DD)". Each date slot may also be the literal
+  // placeholder "##" — the source system's way of saying "no date on file",
+  // which we treat as a "none" result (kept as literal text, value shown as "-").
+  const headerWithDateRe = /^([^\-].*?)\((\d{2}|##)\.(\d{2}|##)\.(\d{2}|##)\)\s*$/;
+  // A bare category name with nothing else on the line — paired with a "■"/"●"
+  // body, this is the source system's "null" marker (no result recorded at all,
+  // not even a placeholder date).
+  const bareHeaderRe = /^(Lab)$/i;
+
+  for(const line of lines){
+    const trimmed = line.trim();
+    if(!trimmed) continue;
+    const hm = trimmed.match(headerWithDateRe);
+    if(hm){
+      const dateStr = hm[2] + "." + hm[3] + "." + hm[4];
+      current = {
+        title: hm[1].trim(),
+        date: dateStr,
+        sortKey: dateStr.includes("#") ? "" : dateStr,
+        forceBlank: dateStr.includes("#"),
+        body: []
+      };
+      blocks.push(current);
+      continue;
+    }
+    if(bareHeaderRe.test(trimmed)){
+      current = { title: trimmed, date: null, sortKey: "", forceBlank: true, body: [] };
+      blocks.push(current);
+      continue;
+    }
+    if(current) current.body.push(line.replace(/\s+$/,""));
+  }
+
+  const lab = [], xray = [];
+  for(const item of blocks){
+    if(/lab/i.test(item.title)) lab.push(item);
+    else xray.push(item);
+  }
+  // Real-dated entries sort newest-first; placeholder/null entries (empty sortKey) fall last.
+  const byDateDesc = (a,b) => (b.sortKey||"").localeCompare(a.sortKey||"");
+  lab.sort(byDateDesc);
+  xray.sort(byDateDesc);
+
+  function bodyText(item){
+    if(item.forceBlank) return "  -";
+    return item.body.length ? item.body.join("\n") : "";
+  }
+
+  const parts = [];
+  let catNum = 0;
+  if(lab.length){
+    catNum++;
+    lab.forEach((item, i) => {
+      const titleWithDate = item.date ? (item.title + "(" + item.date + ")") : item.title;
+      const head = (i===0 ? (catNum + "." + titleWithDate) : titleWithDate);
+      const body = bodyText(item);
+      parts.push(head + (body ? "\n" + body : ""));
+    });
+  }
+  if(xray.length){
+    catNum++;
+    const lines = [catNum + ".X-ray finding"];
+    xray.forEach((item, i) => {
+      const roman = ROMAN[i] || (i+1);
+      const titleWithDate = item.date ? (item.title + "(" + item.date + ")") : item.title;
+      const body = bodyText(item);
+      lines.push(roman + ")" + titleWithDate + (body ? "\n" + body : ""));
+    });
+    parts.push(lines.join("\n"));
+  }
+  return parts.join("\n");
+}
+
+/* ---------------------------------------------------------
+   Rendering: STEP 1 note parse
+--------------------------------------------------------- */
+function parseNoteClicked(){
+  const text = document.getElementById("noteInput").value;
+  if(!text.trim()){
+    document.getElementById("noteParseSummary").textContent = "경과기록지를 먼저 붙여넣어 주세요.";
+    return;
+  }
+  const parsed = parseNote(text);
+
+  state.dx = sortDx(parsed.dx.map(t => ({text:t})));
+  state.dxConfirmed = false;
+
+  state.imp = sortImp(parsed.imaging.map(im => ({...im})));
+  state.impConfirmed = false;
+
+  state.ndi = { source: parsed.ndi || "", value:"" };
+  state.odi = { source: parsed.odi || "", value:"" };
+
+  // quant order from problem list: which comes first, LBP-ish(ODI) or Neck-ish(NDI)
+  let order = ["ODI","NDI"];
+  const lbpIdx = parsed.problems.findIndex(p => /lbp|요추|허리|low\s*back/i.test(p.title));
+  const neckIdx = parsed.problems.findIndex(p => /neck|경추|목/i.test(p.title));
+  if(lbpIdx>=0 && neckIdx>=0){
+    order = lbpIdx < neckIdx ? ["ODI","NDI"] : ["NDI","ODI"];
+  } else if(neckIdx>=0 && lbpIdx<0){
+    order = ["NDI"];
+  } else if(lbpIdx>=0 && neckIdx<0){
+    order = ["ODI"];
+  }
+  state.quantOrder = order;
+
+  state.problems = parsed.problems.map(p => {
+    const lines = p.lines.map(raw => {
+      const nrs = extractNrs(raw);
+      return nrs ? {raw, isNrs:true, before:nrs.before, after:nrs.after} : {raw, isNrs:false};
+    });
+    return { num:p.num, title:p.title, lines };
+  });
+
+  // A body region only belongs in section 4 if the progress note actually has a
+  // "P/E <REGION check>" block for it — diagnoses/problems can mention a region
+  // (e.g. a shoulder sprain code) without it being part of today's exam.
+  const peRegions = {};
+  for(const region of REGION_ORDER){
+    const tpl = PE_TEMPLATE[region];
+    const notePE = parsed.pe[region] || parsed.pe[region.replace("-","")] || [];
+    if(notePE.length === 0) continue;
+    const items = tpl.items.map(ti => {
+      const match = notePE.find(np => normLabel(np.label) === normLabel(ti.label));
+      return {
+        label: ti.label,
+        sub: ti.sub || null,
+        template: ti.value,
+        tracked: !!match,
+        before: match ? match.value : ti.value,
+        after: match ? match.value : ti.value
+      };
+    });
+    peRegions[region] = { hasSub: tpl.hasSub, items };
+  }
+  state.peRegions = peRegions;
+
+  document.getElementById("noteParseSummary").textContent =
+    "상병 " + state.dx.length + "개, 영상검사 " + state.imp.length + "개, 문제목록 " + state.problems.length + "개, P/E 부위 " + Object.keys(peRegions).length + "개 인식됨.";
+  markDone("note", true);
+
+  renderDx();
+  renderImp();
+  renderQuantNrsPe();
+  openStep("dx");
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 2 (part): admission date raw paste, O/S, 검사소견
+   Each is pasted into its own box, so no cell-position guessing is needed.
+--------------------------------------------------------- */
+function onAdmRawChanged(){
+  const raw = document.getElementById("admRawInput").value;
+  const adm = parseAdmRaw(raw);
+  if(adm){
+    state.admDate = adm;
+    document.getElementById("admDate").value = toISO(adm);
+  }
+  if(!document.getElementById("dcDate").value){
+    state.dcDate = new Date();
+    document.getElementById("dcDate").value = toISO(state.dcDate);
+  }
+  onDatesChanged();
+}
+
+function onOsChanged(){
+  const val = document.getElementById("osInput").value;
+  markDone("os", !!val.trim());
+  renderPreview();
+}
+
+function onLabXrayRawChanged(){
+  const raw = document.getElementById("labxrayRaw").value;
+  document.getElementById("labxrayOut").value = parseLabXray(raw);
+  markDone("labxray", !!raw.trim());
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 3: dates
+--------------------------------------------------------- */
+function onDatesChanged(skipRender){
+  const admVal = document.getElementById("admDate").value;
+  const dcVal = document.getElementById("dcDate").value;
+  state.admDate = fromISO(admVal);
+  state.dcDate = fromISO(dcVal);
+  const daysEl = document.getElementById("totalDaysHint");
+  if(state.admDate && state.dcDate){
+    const days = totalDaysBetween(state.admDate, state.dcDate);
+    daysEl.textContent = "총 입원일수: " + days + "일간 (" + fmtDateNoQuote(state.admDate) + " ~ " + fmtDateNoQuote(state.dcDate) + ")";
+    markDone("dates", true);
+  } else {
+    daysEl.textContent = "";
+    markDone("dates", false);
+  }
+  if(!skipRender) renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 4: 주진단명
+--------------------------------------------------------- */
+function renderDx(){
+  const wrap = document.getElementById("dxList");
+  wrap.innerHTML = "";
+  state.dx.forEach((d, i) => {
+    const m = d.text.match(/\(([A-Za-z])\d+[^)]*\)\s*$/);
+    const letter = m ? m[1].toUpperCase() : "?";
+    const row = document.createElement("div");
+    row.className = "tagline-row";
+    row.innerHTML = '<span class="grp">' + letter + '</span>' +
+      '<input type="text" value="' + escapeHtml(d.text) + '" data-idx="' + i + '" oninput="editDx(' + i + ')" />' +
+      '<button class="row-del-btn" type="button" onclick="removeDx(' + i + ')">삭제</button>';
+    wrap.appendChild(row);
+  });
+  markDone("dx", state.dx.length>0 && state.dxConfirmed);
+}
+function editDx(i){
+  const input = document.querySelector('#dxList input[data-idx="'+i+'"]');
+  state.dx[i].text = input.value;
+  renderPreview();
+}
+function removeDx(i){
+  state.dx.splice(i,1);
+  renderDx();
+  renderPreview();
+}
+function addDx(){
+  const input = document.getElementById("dxNewInput");
+  const val = input.value.trim();
+  if(!val) return;
+  state.dx.push({text: val});
+  state.dx = sortDx(state.dx);
+  input.value = "";
+  renderDx();
+  renderPreview();
+}
+function setDxConfirm(val){
+  state.dxConfirmed = val;
+  const box = document.getElementById("dxConfirmBox");
+  if(val){
+    box.classList.add("answered-yes");
+  } else {
+    box.classList.remove("answered-yes");
+  }
+  markDone("dx", state.dx.length>0 && val);
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 5: Imp
+--------------------------------------------------------- */
+function renderImp(){
+  const wrap = document.getElementById("impList");
+  wrap.innerHTML = "";
+  state.imp.forEach((im, i) => {
+    const pending = impHasPendingMarker(im);
+    const row = document.createElement("div");
+    row.className = "tagline-row" + (pending ? " warn" : "");
+    row.style.flexDirection = "column";
+    row.style.alignItems = "stretch";
+    row.innerHTML =
+      '<div style="display:flex;gap:8px;align-items:center;">' +
+        '<span class="grp">' + escapeHtml(im.date||"") + '</span>' +
+        '<input type="text" style="flex:1;" value="' + escapeHtml(im.title) + (im.extra?(" ("+escapeHtml(im.extra)+")"):"") + '" data-imptitle="' + i + '" oninput="editImpTitle(' + i + ')" />' +
+        '<button class="row-del-btn" type="button" onclick="removeImp(' + i + ')">삭제</button>' +
+      '</div>' +
+      '<textarea data-impbody="' + i + '" oninput="editImpBody(' + i + ')" style="margin-top:6px;">' + escapeHtml(im.lines.join("\n")) + '</textarea>' +
+      (pending ? '<div class="warn-note">판독 미완료 표기가 감지됐어요. 경과기록지를 수정한 뒤 다시 붙여넣어 주세요.</div>' : '');
+    wrap.appendChild(row);
+  });
+  markDone("imp", state.imp.length>0 && state.impConfirmed);
+}
+function editImpTitle(i){
+  const input = document.querySelector('[data-imptitle="'+i+'"]');
+  state.imp[i].title = input.value;
+  state.imp[i].extra = "";
+  renderPreview();
+}
+function editImpBody(i){
+  const ta = document.querySelector('[data-impbody="'+i+'"]');
+  state.imp[i].lines = ta.value.split(/\r?\n/).filter(l=>l.trim()!=="");
+  renderPreview();
+}
+function removeImp(i){
+  state.imp.splice(i,1);
+  renderImp();
+  renderPreview();
+}
+function addImp(){
+  state.imp.push({title:"새 검사", date:"00.00.00", extra:"", lines:["소견을 입력하세요"]});
+  state.imp = sortImp(state.imp);
+  renderImp();
+  renderPreview();
+}
+function setImpConfirm(val){
+  state.impConfirmed = val;
+  const box = document.getElementById("impConfirmBox");
+  box.classList.toggle("answered-yes", !!val);
+  markDone("imp", state.imp.length>0 && val);
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 6: quant + NRS + P/E
+--------------------------------------------------------- */
+function renderQuantNrsPe(){
+  // quant (ODI/NDI)
+  const qwrap = document.getElementById("quantList");
+  qwrap.innerHTML = "";
+  state.quantOrder.forEach(key => {
+    const obj = key==="ODI" ? state.odi : state.ndi;
+    const row = document.createElement("div");
+    row.className = "tagline-row";
+    row.innerHTML = '<span class="grp">' + key + '</span>' +
+      '<span style="font-size:12.5px;color:var(--ink-soft);min-width:70px;">' + escapeHtml(obj.source||"-") + ' → </span>' +
+      '<input type="text" placeholder="-" value="' + escapeHtml(obj.value||"") + '" data-quant="' + key + '" oninput="editQuant(\'' + key + '\')" style="max-width:90px;" />';
+    qwrap.appendChild(row);
+  });
+
+  // NRS problems
+  const nwrap = document.getElementById("nrsList");
+  nwrap.innerHTML = "";
+  state.problems.forEach((p, pi) => {
+    const nrsLines = p.lines.filter(l=>l.isNrs);
+    const maxDiff = nrsLines.length ? Math.max(...nrsLines.map(l=>l.before-l.after)) : 0;
+    const blockLabel = nrsLabel(maxDiff);
+    p.label = blockLabel;
+    const box = document.createElement("div");
+    box.className = "nrs-block";
+    let html = "<h4>#" + p.num + "." + escapeHtml(p.title) + "</h4>";
+    p.lines.forEach(l => {
+      const lbl = l.isNrs ? nrsLabel(l.before-l.after) : blockLabel;
+      html += '<div class="nrs-line">- ' + escapeHtml(l.raw) + ' <span class="nrs-badge">' + lbl + '</span></div>';
+    });
+    box.innerHTML = html;
+    nwrap.appendChild(box);
+  });
+  markDone("section4", state.problems.length>0);
+
+  // P/E
+  const pwrap = document.getElementById("peList");
+  pwrap.innerHTML = "";
+  const regions = Object.keys(state.peRegions);
+  regions.forEach(region => {
+    const data = state.peRegions[region];
+    const block = document.createElement("div");
+    block.className = "region-block";
+    let html = '<div class="region-title">P/E &lt;' + region + ' check&gt;</div>';
+    let lastSub = null;
+    data.items.forEach((item, ii) => {
+      if(data.hasSub && item.sub !== lastSub){
+        html += '<div class="pe-sub">' + (item.sub==="ROM" ? "ROM" : "Special test") + '</div>';
+        lastSub = item.sub;
+      }
+      if(item.tracked){
+        html += '<div class="pe-row tracked">' +
+          '<div class="pe-label">' + escapeHtml(item.label) + '</div>' +
+          '<div style="font-size:12px;color:var(--ink-faint);">' + escapeHtml(item.before) + '</div>' +
+          '<div class="arrow">→</div>' +
+          '<input type="text" value="' + escapeHtml(item.after) + '" data-pe="' + region + '|' + ii + '" oninput="editPe(\'' + region + '\',' + ii + ')" placeholder="퇴원전 측정값" />' +
+          '</div>';
+      } else {
+        html += '<div class="pe-row locked">' +
+          '<div class="pe-label">' + escapeHtml(item.label) + '</div>' +
+          '<div class="pe-fixed">' + escapeHtml(item.before) + '</div>' +
+          '<div class="arrow">→</div>' +
+          '<div class="pe-fixed">' + escapeHtml(item.after) + '</div>' +
+          '</div>';
+      }
+    });
+    block.innerHTML = html;
+    pwrap.appendChild(block);
+  });
+}
+function editQuant(key){
+  const input = document.querySelector('[data-quant="'+key+'"]');
+  if(key==="ODI") state.odi.value = input.value;
+  else state.ndi.value = input.value;
+  renderPreview();
+}
+function editPe(region, idx){
+  const input = document.querySelector('[data-pe="'+region+'|'+idx+'"]');
+  state.peRegions[region].items[idx].after = input.value;
+  renderPreview();
+}
+
+/* ---------------------------------------------------------
+   STEP 9/10/11: treatment & medication
+--------------------------------------------------------- */
+function renderTreatment(){
+  const wrap = document.getElementById("treatmentList");
+  wrap.innerHTML = "";
+  TREATMENT_ITEMS.forEach((raw, i) => {
+    const hasHash = raw.startsWith("#");
+    const clean = raw.replace(/^#/, "");
+    const defaultChecked = !hasHash;
+    if(!(i in state.treatmentChecked)) state.treatmentChecked[i] = defaultChecked;
+    const row = document.createElement("label");
+    row.className = "check-item";
+    row.innerHTML = '<input type="checkbox" ' + (state.treatmentChecked[i] ? "checked" : "") + ' onchange="toggleTreatment(' + i + ', this.checked)" />' +
+      '<span>' + escapeHtml(clean) + '</span>';
+    wrap.appendChild(row);
+  });
+  markDone("treatment", true);
+}
+function toggleTreatment(i, checked){
+  state.treatmentChecked[i] = checked;
+  renderPreview();
+}
+
+function medRowHtml(m, i, isDc){
+  const unitOpts = UNIT_OPTIONS.map(u => '<option value="'+u+'"'+(m.unit===u?" selected":"")+'>'+u+'</option>').join("");
+  const freqOpts = FREQ_OPTIONS.map(f => '<option value="'+f+'"'+(m.freq===f?" selected":"")+'>'+f+'</option>').join("");
+  if(isDc){
+    return '<div class="med-row dc">' +
+      '<input type="text" value="' + escapeHtml(m.name) + '" oninput="editDcMed(' + i + ',\'name\',this.value)" placeholder="약명" />' +
+      '<input type="number" min="0" value="' + m.qty + '" oninput="editDcMed(' + i + ',\'qty\',this.value)" />' +
+      '<select onchange="editDcMed(' + i + ',\'unit\',this.value)">' + unitOpts + '</select>' +
+      '<select onchange="editDcMed(' + i + ',\'freq\',this.value)">' + freqOpts + '</select>' +
+      '<input type="number" min="1" value="' + m.days + '" oninput="editDcMed(' + i + ',\'days\',this.value)" placeholder="일수" />' +
+      '<button class="row-del-btn" type="button" onclick="removeDcMed(' + i + ')">✕</button>' +
+      '</div>';
+  }
+  return '<div class="med-row">' +
+    '<input type="text" value="' + escapeHtml(m.name) + '" oninput="editMed(' + i + ',\'name\',this.value)" placeholder="약명" />' +
+    '<input type="number" min="0" value="' + m.qty + '" oninput="editMed(' + i + ',\'qty\',this.value)" />' +
+    '<select onchange="editMed(' + i + ',\'unit\',this.value)">' + unitOpts + '</select>' +
+    '<select onchange="editMed(' + i + ',\'freq\',this.value)">' + freqOpts + '</select>' +
+    '<input type="date" value="' + toISO(m.start) + '" onchange="editMed(' + i + ',\'start\',this.value)" />' +
+    '<input type="date" value="' + toISO(m.end) + '" min="' + toISO(m.start) + '" onchange="editMed(' + i + ',\'end\',this.value)" />' +
+    '<button class="row-del-btn" type="button" onclick="removeMed(' + i + ')">✕</button>' +
+    '</div>';
+}
+function renderMeds(){
+  const wrap = document.getElementById("medList");
+  wrap.innerHTML = state.meds.map((m,i)=>medRowHtml(m,i,false)).join("");
+  markDone("medication", state.meds.length>0);
+}
+function renderDcMeds(){
+  const wrap = document.getElementById("dcMedList");
+  wrap.innerHTML = state.dcMeds.map((m,i)=>medRowHtml(m,i,true)).join("");
+  markDone("dcmed", state.dcMeds.length>0);
+}
+function addMed(){
+  const start = state.admDate || new Date();
+  state.meds.push({ name:"", qty:1, unit:"첩", freq:"BIDPC", start:new Date(start), end:new Date(start) });
+  renderMeds();
+  renderPreview();
+}
+// Drugs whose name contains this text get a sensible default dose/frequency
+// filled in automatically, since staff always prescribe them the same way.
+const MED_NAME_AUTODEFAULTS = [
+  { match:"(교통사고", qty:2, freq:"BIDPC" }
+];
+function applyMedNameAutodefault(m){
+  const hit = MED_NAME_AUTODEFAULTS.find(rule => (m.name||"").includes(rule.match));
+  if(hit){ m.qty = hit.qty; m.freq = hit.freq; }
+}
+function editMed(i, key, val){
+  const m = state.meds[i];
+  if(key==="qty") m.qty = parseFloat(val)||0;
+  else if(key==="start"){ m.start = fromISO(val); if(!m.end || m.end < m.start) m.end = new Date(m.start); renderMeds(); }
+  else if(key==="end"){ let e = fromISO(val); if(e < m.start) e = new Date(m.start); m.end = e; renderMeds(); }
+  else if(key==="name"){
+    m.name = val;
+    const before = { qty:m.qty, freq:m.freq };
+    applyMedNameAutodefault(m);
+    // Avoid a full renderMeds() here: the name field is still focused mid-keystroke,
+    // and re-rendering the row would wipe the cursor. Only patch qty/freq in place.
+    if(m.qty !== before.qty || m.freq !== before.freq){
+      const row = document.querySelectorAll("#medList .med-row")[i];
+      if(row){
+        const qtyInput = row.querySelector('input[type="number"]');
+        const freqSelect = row.querySelectorAll("select")[1];
+        if(qtyInput) qtyInput.value = m.qty;
+        if(freqSelect) freqSelect.value = m.freq;
+      }
+    }
+  }
+  else m[key] = val;
+  renderPreview();
+}
+function removeMed(i){ state.meds.splice(i,1); renderMeds(); renderPreview(); }
+
+function addDcMed(){
+  state.dcMeds.push({ name:"", qty:2, unit:"첩", freq:"BIDPC", days:7 });
+  renderDcMeds();
+  renderPreview();
+}
+function editDcMed(i, key, val){
+  const m = state.dcMeds[i];
+  if(key==="qty") m.qty = parseFloat(val)||0;
+  else if(key==="days") m.days = parseInt(val,10)||1;
+  else m[key] = val;
+  renderPreview();
+}
+function removeDcMed(i){ state.dcMeds.splice(i,1); renderDcMeds(); renderPreview(); }
+
+function formatMedLine(m, isDc){
+  const group = FREQ_GROUP[m.freq] || "";
+  const label = m.freq === "OD" ? "OD(stat.)" : m.freq;
+  const base = (m.name||"") + " " + (m.qty||0) + (m.unit||"") + " #" + group + " " + label;
+  if(isDc){
+    const days = m.days || 1;
+    return base + "*" + days + "Day" + (days===1 ? "" : "s");
+  }
+  const sameDay = m.start && m.end && toISO(m.start)===toISO(m.end);
+  const dateStr = sameDay ? "(" + fmtDateShort(m.start) + ")" : "(" + fmtDateShort(m.start) + "-" + fmtDateShort(m.end) + ")";
+  return base + "*1Day" + dateStr;
+}
+
+/* ---------------------------------------------------------
+   Final composition
+--------------------------------------------------------- */
+const CLOSING_TEMPLATE = (adm, dc) =>
+`上記患者는 上記 O/S에 發한 上記 C/C症으로 ${fmtDateShort(adm)}-${fmtDateShort(dc)}일까지 本院에서 Adm한 患者로 症狀好轉 中 擔當 主治醫의 同意 下에 自宅으로 退院하니 向後 殘存하는 症狀 好轉을 爲하여 퇴원후 3-6개월 周 2回 以上의 外來 來院을 통해 韓藥, 針, 推拿, 蜂針, 藥針 等의 治療를 받을 豫定입니다. 入院시의 治療 目標에 到達하지 못했더라도 外來治療 및 持續的인 管理로 治療目標에 到達할 수 있습니다. 再發 防止를 위한 持續的 安定과 治療를 要할 것이라 思料됩니다.`;
+
+function visualWidth(s){
+  let w = 0;
+  for(const ch of s){
+    const cp = ch.codePointAt(0);
+    const isWide = (cp>=0x1100&&cp<=0x115F) || (cp>=0x2E80&&cp<=0xA4CF) ||
+      (cp>=0xAC00&&cp<=0xD7A3) || (cp>=0xF900&&cp<=0xFAFF) ||
+      (cp>=0xFF00&&cp<=0xFF60) || (cp>=0xFFE0&&cp<=0xFFE6);
+    w += isWide ? 2 : 1;
+  }
+  return w;
+}
+function padLabel(label, width){
+  width = width || 21;
+  const w = visualWidth(label);
+  if(w >= width) return " " + label + " ";
+  return " " + label + " ".repeat(width - w);
+}
+
+function buildPeSection(){
+  const regions = Object.keys(state.peRegions);
+  const out = [];
+  regions.forEach(region => {
+    const data = state.peRegions[region];
+    out.push("P/E <" + region + " check>");
+    let lastSub = null;
+    data.items.forEach(item => {
+      if(data.hasSub && item.sub !== lastSub){
+        out.push(item.sub === "ROM" ? "ROM" : "Special test");
+        lastSub = item.sub;
+      }
+      out.push(padLabel(item.label) + item.before + " → " + (item.after || item.before));
+    });
+  });
+  return out.join("\n");
+}
+
+function buildSection4(){
+  const lines = [];
+  state.quantOrder.forEach(key => {
+    const obj = key==="ODI" ? state.odi : state.ndi;
+    lines.push(key + ":" + (obj.source || "-") + " → " + (obj.value ? obj.value : "-"));
+  });
+  state.problems.forEach(p => {
+    lines.push("#" + p.num + "." + p.title);
+    const nrsLines = p.lines.filter(l=>l.isNrs);
+    const maxDiff = nrsLines.length ? Math.max(...nrsLines.map(l=>l.before-l.after)) : 0;
+    const blockLabel = nrsLabel(maxDiff);
+    p.lines.forEach(l => {
+      const lbl = l.isNrs ? nrsLabel(l.before-l.after) : blockLabel;
+      lines.push("-" + l.raw + " " + lbl);
+    });
+  });
+  const peText = buildPeSection();
+  if(peText){ lines.push(""); lines.push(peText); }
+  return lines.join("\n");
+}
+
+function buildOutputParts(){
+  const adm = state.admDate, dc = state.dcDate;
+  const totalDays = (adm && dc) ? totalDaysBetween(adm, dc) : "?";
+  const admS = adm ? fmtDateShort(adm) : "'??.??.??";
+  const dcS = dc ? fmtDateShort(dc) : "'??.??.??";
+
+  const parts = [];
+  parts.push("<Discharge summary>");
+  parts.push("1.H/D " + admS + "-" + dcS + "(" + totalDays + "일간 Adm.)");
+
+  parts.push("2.주진단명\n" + state.dx.map(d => "-" + d.text).join("\n"));
+
+  const impText = state.imp.map(im => {
+    const extra = im.extra ? ", " + im.extra : "";
+    const head = im.title + "(" + im.date + extra + ")";
+    return head + (im.lines.length ? "\n" + im.lines.map(l=>"-"+l).join("\n") : "");
+  }).join("\n");
+  parts.push("3.Imp\n" + impText);
+
+  parts.push("4." + buildSection4());
+
+  parts.push("5.O/S\n" + (document.getElementById("osInput").value || ""));
+
+  parts.push("6.검사소견\n" + (document.getElementById("labxrayOut").value || ""));
+
+  const checkedTreatments = TREATMENT_ITEMS
+    .map((raw,i) => ({raw,i}))
+    .filter(x => state.treatmentChecked[x.i])
+    .map(x => x.raw.replace(/^#/, "").replace(/\s*\[자보용\]\s*$/, ""));
+  parts.push("7.Treatment(" + admS + "-" + dcS + ")\n" + checkedTreatments.map(t=>"  "+t).join("\n"));
+
+  const medLines = state.meds.filter(m=>m.name).map(m => "  " + formatMedLine(m, false));
+  parts.push("8.Medication(" + admS + "-" + dcS + ")\n" + (medLines.length ? medLines.join("\n") : "  -"));
+
+  const dcMedLines = state.dcMeds.filter(m=>m.name).map(m => "  " + formatMedLine(m, true));
+  parts.push("9.D/C med\n" + (dcMedLines.length ? dcMedLines.join("\n") : "  -"));
+
+  parts.push(CLOSING_TEMPLATE(adm, dc));
+
+  return parts;
+}
+function buildOutput(){
+  return buildOutputParts().join("\n\n");
+}
+// 복사용 분할: 1번째 = <Discharge summary>~4번(경과 요약), 2번째 = 5번(O/S)~끝. 합치면 buildOutput()과 동일.
+function buildOutputSplit(){
+  const parts = buildOutputParts();
+  return { part1: parts.slice(0,5).join("\n\n"), part2: parts.slice(5).join("\n\n") };
+}
+
+function renderPreview(){
+  const text = buildOutput();
+  document.getElementById("previewText").textContent = text;
+  renderCopyButtons(text);
+}
+
+// UTF-8 기준 5000바이트를 넘으면 복사 버튼을 2개(1~4번 / 5번~)로 나눔. 이하면 버튼 1개.
+function renderCopyButtons(text){
+  const wrap = document.getElementById("copyBtns");
+  if(!wrap) return;
+  const split = new TextEncoder().encode(text).length > 5000;
+  const mode = split ? "split" : "single";
+  if(wrap.dataset.mode === mode) return;
+  wrap.dataset.mode = mode;
+  wrap.innerHTML = split
+    ? '<button class="primary-btn" type="button" id="copyBtn1" onclick="copyPart(1)">복사하기 (1/2 · 1~4번)</button>' +
+      '<button class="primary-btn" type="button" id="copyBtn2" onclick="copyPart(2)">복사하기 (2/2 · 5번~)</button>'
+    : '<button class="primary-btn" type="button" id="copyBtn" onclick="copyPreview()">복사하기</button>';
+}
+function copyPart(n){
+  const { part1, part2 } = buildOutputSplit();
+  copyTextToClipboard(n === 1 ? part1 : part2, "copyBtn" + n);
+}
+function copyTextToClipboard(text, btnId){
+  const btn = document.getElementById(btnId);
+  const done = () => {
+    if(!btn) return;
+    btn.dataset.orig = btn.dataset.orig || btn.textContent;
+    btn.textContent = "복사됨";
+    setTimeout(()=>{ btn.textContent = btn.dataset.orig; }, 1500);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+function copyPreview(){
+  copyTextToClipboard(document.getElementById("previewText").textContent, "copyBtn");
+}
+function fallbackCopy(text, done){
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  document.body.removeChild(ta);
+  done();
+}
+
+/* ---------------------------------------------------------
+   Home / topbar
+--------------------------------------------------------- */
+function goHome(){
+  var w = null;
+  try {
+    if (window.opener && !window.opener.closed) w = window.open("", "JS_LANDING");
+  } catch (e) { w = null; }
+  if (w) { try { w.focus(); } catch (e) {} }
+  else { alert("홈 탭을 찾을 수 없습니다. 브라우저 상단에서 landing 탭을 직접 눌러 주세요."); }
+}
+function setupStickyTopbar(){
+  var bar = document.querySelector(".topbar");
+  if (!bar) return;
+  function sync(){ document.documentElement.style.setProperty("--topbar-h", bar.offsetHeight + "px"); }
+  sync();
+  window.addEventListener("resize", sync);
+  if (window.ResizeObserver) new ResizeObserver(sync).observe(bar);
+}
+
+/* ---------------------------------------------------------
+   Init
+--------------------------------------------------------- */
+document.getElementById("homeBtn").addEventListener("click", goHome);
+setupStickyTopbar();
+renderTreatment();
+renderMeds();
+renderDcMeds();
+renderPreview();
+</script>
